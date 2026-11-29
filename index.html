@@ -385,7 +385,7 @@
     </div>
     <div class="panel">
       <table>
-        <thead><tr><th>Fecha</th><th>Producto</th><th>Cant.</th><th>Precio unit.</th><th>Total</th><th>Ganancia</th></tr></thead>
+        <thead><tr><th>Fecha</th><th>Producto</th><th>Cant.</th><th>Precio unit.</th><th>Total</th><th>Ganancia</th><th></th></tr></thead>
         <tbody id="sales-tbody"></tbody>
       </table>
       <div class="empty-state" id="sales-empty" style="display:none;">
@@ -477,6 +477,43 @@
     <div class="dialog-foot">
       <button type="button" class="btn btn-ghost" data-close-dialog="stock-dialog">Cancelar</button>
       <button type="submit" class="btn btn-primary">Guardar ajuste</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Edit sale modal -->
+<dialog id="edit-sale-dialog">
+  <form id="edit-sale-form">
+    <div class="dialog-head">
+      <div>
+        <h2>Editar venta</h2>
+        <p id="edit-sale-sub">Corrige el precio o la cantidad de esta venta.</p>
+      </div>
+      <button type="button" class="dialog-close" data-close-dialog="edit-sale-dialog" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="field-row">
+        <div class="field">
+          <label for="f-edit-sale-qty">Cantidad</label>
+          <input type="number" id="f-edit-sale-qty" min="1" step="1" required>
+        </div>
+        <div class="field">
+          <label for="f-edit-sale-price">Precio unitario</label>
+          <input type="number" id="f-edit-sale-price" min="0" step="1" required>
+        </div>
+      </div>
+      <div class="sell-summary">
+        <div class="sell-summary-row total"><span>Total</span><span id="edit-sale-total" class="num">$0</span></div>
+        <div class="sell-summary-row"><span>Ganancia</span><span id="edit-sale-profit" class="num profit">$0</span></div>
+      </div>
+      <div class="field-hint">Si cambias la cantidad, el stock del producto se ajusta automáticamente.</div>
+      <div class="field-error" id="edit-sale-error">Revisa los valores.</div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-ghost" data-close-dialog="edit-sale-dialog">Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="edit-sale-submit">Guardar cambios</button>
     </div>
   </form>
 </dialog>
@@ -708,10 +745,34 @@
       var newStock = Math.max(0, (Number(product.stock)||0) + delta);
       await updateProduct(product.id, {stock:newStock});
     }
+    async function editSale(sale, newQty, newUnitPrice){
+      var product = products.find(function(x){ return x.id === sale.productId; });
+      var oldQty = Number(sale.qty)||0;
+      var deltaQty = newQty - oldQty;
+      if (product && deltaQty !== 0){
+        var newStock = Math.max(0, (Number(product.stock)||0) - deltaQty);
+        await updateProduct(product.id, {stock:newStock});
+      }
+      var unitCost = Number(sale.unitCost)||0;
+      var total = newUnitPrice * newQty;
+      var profit = (newUnitPrice - unitCost) * newQty;
+      var res = await sb.from('sales').update({qty:newQty, unit_price:newUnitPrice, total:total, profit:profit}).eq('id', sale.id);
+      if (res.error) throw res.error;
+    }
+    async function voidSale(sale){
+      var product = products.find(function(x){ return x.id === sale.productId; });
+      if (product){
+        var newStock = (Number(product.stock)||0) + (Number(sale.qty)||0);
+        await updateProduct(product.id, {stock:newStock});
+      }
+      var res = await sb.from('sales').delete().eq('id', sale.id);
+      if (res.error) throw res.error;
+    }
 
     return {
       loadAll:loadAll, subscribeRealtime:subscribeRealtime, unsubscribeRealtime:unsubscribeRealtime, onChange:onChange,
       addProduct:addProduct, updateProduct:updateProduct, deleteProduct:deleteProduct, recordSale:recordSale, adjustStock:adjustStock,
+      editSale:editSale, voidSale:voidSale,
       get products(){ return products; }, get sales(){ return sales; }, get ready(){ return ready; }
     };
   })();
@@ -872,10 +933,101 @@
       var tdUnit = document.createElement('td'); tdUnit.setAttribute('data-label','Precio unit.'); tdUnit.className='num-cell'; tdUnit.textContent = money(s.unitPrice);
       var tdTotal = document.createElement('td'); tdTotal.setAttribute('data-label','Total'); tdTotal.className='num-cell'; tdTotal.textContent = money(s.total);
       var tdProfit = document.createElement('td'); tdProfit.setAttribute('data-label','Ganancia'); tdProfit.className='num-cell'; tdProfit.style.color='var(--accent-strong)'; tdProfit.style.fontWeight='600'; tdProfit.textContent = money(s.profit);
-      tr.appendChild(tdDate); tr.appendChild(tdProd); tr.appendChild(tdQty); tr.appendChild(tdUnit); tr.appendChild(tdTotal); tr.appendChild(tdProfit);
+
+      var tdActions = document.createElement('td'); tdActions.className = 'actions-cell';
+      var actionsHolder = document.createElement('div');
+      actionsHolder.style.display='flex'; actionsHolder.style.gap='6px';
+      var btnEditSale = document.createElement('button');
+      btnEditSale.className = 'btn btn-sm btn-ghost'; btnEditSale.textContent = 'Editar';
+      btnEditSale.addEventListener('click', function(){ openEditSaleDialog(s.id); });
+      actionsHolder.appendChild(btnEditSale);
+      var voidHolder = document.createElement('div');
+      renderVoidSaleControl(voidHolder, s);
+      actionsHolder.appendChild(voidHolder);
+      tdActions.appendChild(actionsHolder);
+
+      tr.appendChild(tdDate); tr.appendChild(tdProd); tr.appendChild(tdQty); tr.appendChild(tdUnit); tr.appendChild(tdTotal); tr.appendChild(tdProfit); tr.appendChild(tdActions);
       tbody.appendChild(tr);
     });
   }
+
+  function renderVoidSaleControl(holder, sale){
+    holder.innerHTML = '';
+    var btn = document.createElement('button');
+    btn.className = 'btn btn-sm btn-danger-ghost'; btn.textContent = 'Anular';
+    btn.addEventListener('click', function(){
+      holder.innerHTML = '';
+      var wrap = document.createElement('div'); wrap.className = 'inline-confirm';
+      var label = document.createElement('span'); label.textContent = '¿Anular venta?'; label.style.color='var(--text-muted)';
+      var yes = document.createElement('button'); yes.className='btn btn-sm btn-danger-ghost'; yes.textContent='Sí';
+      var no = document.createElement('button'); no.className='btn btn-sm btn-ghost'; no.textContent='No';
+      yes.addEventListener('click', async function(){
+        await Store.voidSale(sale);
+        toast('Venta anulada, stock restituido');
+      });
+      no.addEventListener('click', function(){ renderVoidSaleControl(holder, sale); });
+      wrap.appendChild(label); wrap.appendChild(yes); wrap.appendChild(no);
+      holder.appendChild(wrap);
+      setTimeout(function(){ if (holder.contains(wrap)) renderVoidSaleControl(holder, sale); }, 5000);
+    });
+    holder.appendChild(btn);
+  }
+
+  /* ============ edit sale dialog ============ */
+  var editingSaleId = null;
+  function updateEditSalePreview(){
+    var s = Store.sales.find(function(x){ return x.id===editingSaleId; });
+    if (!s) return;
+    var qty = Math.max(1, parseInt(document.getElementById('f-edit-sale-qty').value,10)||1);
+    var price = document.getElementById('f-edit-sale-price').value === '' ? 0 : Number(document.getElementById('f-edit-sale-price').value);
+    var cost = Number(s.unitCost)||0;
+    document.getElementById('edit-sale-total').textContent = money(price*qty);
+    document.getElementById('edit-sale-profit').textContent = money((price-cost)*qty);
+  }
+  function openEditSaleDialog(id){
+    editingSaleId = id;
+    var s = Store.sales.find(function(x){ return x.id===id; });
+    if (!s) return;
+    document.getElementById('edit-sale-sub').textContent = s.productName || '(producto eliminado)';
+    document.getElementById('f-edit-sale-qty').value = s.qty;
+    document.getElementById('f-edit-sale-price').value = s.unitPrice;
+    var err = document.getElementById('edit-sale-error');
+    err.textContent = 'Revisa los valores.';
+    err.classList.remove('show');
+    updateEditSalePreview();
+    openDialog('edit-sale-dialog');
+  }
+  document.getElementById('f-edit-sale-qty').addEventListener('input', updateEditSalePreview);
+  document.getElementById('f-edit-sale-price').addEventListener('input', updateEditSalePreview);
+  document.getElementById('edit-sale-form').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var s = Store.sales.find(function(x){ return x.id===editingSaleId; });
+    if (!s) return;
+    var qty = Math.max(1, parseInt(document.getElementById('f-edit-sale-qty').value,10)||1);
+    var priceVal = document.getElementById('f-edit-sale-price').value;
+    var price = priceVal === '' ? NaN : Number(priceVal);
+    var err = document.getElementById('edit-sale-error');
+    if (isNaN(price) || price < 0 || qty < 1){
+      err.textContent = 'Revisa los valores.'; err.classList.add('show'); return;
+    }
+    var product = Store.products.find(function(x){ return x.id === s.productId; });
+    if (product){
+      var deltaQty = qty - (Number(s.qty)||0);
+      var resultingStock = (Number(product.stock)||0) - deltaQty;
+      if (resultingStock < 0){
+        err.textContent = 'No hay stock suficiente para esa cantidad.'; err.classList.add('show'); return;
+      }
+    }
+    err.classList.remove('show');
+    var btn = document.getElementById('edit-sale-submit'); btn.disabled = true;
+    try{
+      await Store.editSale(s, qty, price);
+      toast('Venta actualizada');
+      closeDialog('edit-sale-dialog');
+    } catch(e){
+      err.textContent = 'No se pudo guardar. Intenta de nuevo.'; err.classList.add('show');
+    } finally { btn.disabled = false; }
+  });
 
   /* ============ product dialog ============ */
   var editingProductId = null;
