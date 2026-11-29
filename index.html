@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Mi Tienda — Ventas e Inventario</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1F7A5C">
@@ -249,6 +249,12 @@
     .stats{grid-template-columns:1fr 1fr;}
     .topbar-inner{padding:12px 16px;}
     .shell{padding:0 16px 48px;}
+  }
+  /* Pantalla fija: sin zoom */
+  html{-webkit-text-size-adjust:100%; text-size-adjust:100%; touch-action:manipulation;}
+  body, button, a, input, select, textarea{touch-action:manipulation;}
+  @media (max-width: 900px){
+    input, select, textarea, .field input, .field select, .field textarea, .search-box input{font-size:16px !important;}
   }
 </style>
 </head>
@@ -1539,6 +1545,11 @@
     });
   }
 })();
+</script>
+<script>
+  // iOS Safari ignora user-scalable=no: bloquear el pellizco
+  ['gesturestart','gesturechange','gestureend'].forEach(function(e){document.addEventListener(e,function(ev){ev.preventDefault();},{passive:false});});
+  document.addEventListener('touchmove',function(ev){if(ev.touches.length>1)ev.preventDefault();},{passive:false});
 </script>
 </body>
 </html>
