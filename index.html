@@ -174,6 +174,13 @@
   tbody tr:hover{background:var(--surface-alt);}
   .cell-name{font-weight:600;}
   .cell-sku{color:var(--text-muted); font-size:12px;}
+  .cell-brand{font-size:11px; font-weight:700; letter-spacing:.05em; color:var(--accent-strong); margin-bottom:2px;}
+  .filters{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .filters select{border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:9px; padding:8px 10px; font-size:13.5px; font-family:inherit; font-weight:600; max-width:100%;}
+  /* Todo el texto en MAYÚSCULAS (excepto correo y contraseña) */
+  #app-root, dialog{text-transform:uppercase;}
+  #app-root input, #app-root select, #app-root button, dialog input, dialog select, dialog textarea, dialog button{text-transform:uppercase;}
+  #app-root input::placeholder, dialog input::placeholder{text-transform:uppercase;}
   .num-cell{font-variant-numeric:tabular-nums; white-space:nowrap;}
   .actions-cell{display:flex; gap:6px; justify-content:flex-end; white-space:nowrap;}
 
@@ -357,7 +364,15 @@
     <div class="toolbar">
       <div class="search-box">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input type="text" id="product-search" placeholder="Buscar producto o SKU…">
+        <input type="text" id="product-search" placeholder="Buscar producto, marca o SKU…">
+      </div>
+      <div class="filters">
+        <select id="brand-filter" aria-label="Filtrar por marca"><option value="">Todas las marcas</option></select>
+        <select id="product-sort" aria-label="Ordenar productos">
+          <option value="brand">Ordenar: marca A-Z</option>
+          <option value="name">Ordenar: nombre A-Z</option>
+          <option value="stock">Ordenar: menos stock</option>
+        </select>
       </div>
       <button class="btn btn-ghost btn-sm" id="btn-record-sale-top">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h12"/></svg>
@@ -421,8 +436,13 @@
     </div>
     <div class="dialog-body">
       <div class="field">
+        <label for="f-brand">Marca</label>
+        <input type="text" id="f-brand" list="brand-list" placeholder="Ej: Calvin Klein" autocomplete="off">
+        <datalist id="brand-list"></datalist>
+      </div>
+      <div class="field">
         <label for="f-name">Nombre del producto</label>
-        <input type="text" id="f-name" required placeholder="Ej: Polera algodón blanca">
+        <input type="text" id="f-name" required placeholder="Ej: CK One">
       </div>
       <div class="field">
         <label for="f-sku">SKU / código (opcional)</label>
@@ -600,7 +620,7 @@
       <label for="f-import-file">Archivo (.xlsx, .xls, .csv o .pdf)</label>
       <input type="file" id="f-import-file" accept=".xlsx,.xls,.csv,.pdf">
       <div class="field-hint">
-        Excel/CSV: columnas como Nombre, SKU, Precio, Costo, Stock y Stock mínimo (no necesitas todas).
+        Excel/CSV: columnas como Marca, Nombre, SKU, Precio, Costo, Stock y Stock mínimo (no necesitas todas).
         Un producto existente (mismo SKU o nombre) se actualiza; uno nuevo se crea.<br>
         PDF: solo funciona con uno que hayas exportado desde esta misma app.
       </div>
@@ -626,6 +646,7 @@
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   /* ============ formatting helpers ============ */
+  function up(v){ return String(v==null?'':v).trim().toUpperCase(); }
   var currencyFmt = new Intl.NumberFormat('es-CL', {style:'currency', currency:'CLP', maximumFractionDigits:0});
   function money(n){ return currencyFmt.format(Math.round(Number(n)||0)); }
   function num(n){ return new Intl.NumberFormat('es-CL').format(Math.round(Number(n)||0)); }
@@ -686,7 +707,7 @@
     function onChange(fn){ listeners.push(fn); }
 
     function mapProduct(row){
-      return { id:row.id, name:row.name, sku:row.sku||'', price:Number(row.price)||0, cost: row.cost!=null?Number(row.cost):null, stock:Number(row.stock)||0, minStock: row.min_stock!=null?Number(row.min_stock):null, createdAt: row.created_at };
+      return { id:row.id, name:row.name, brand:row.brand||'', sku:row.sku||'', price:Number(row.price)||0, cost: row.cost!=null?Number(row.cost):null, stock:Number(row.stock)||0, minStock: row.min_stock!=null?Number(row.min_stock):null, createdAt: row.created_at };
     }
     function mapSale(row){
       return { id:row.id, productId:row.product_id, productName:row.product_name||'', qty:row.qty, unitPrice:Number(row.unit_price)||0, unitCost: row.unit_cost!=null?Number(row.unit_cost):0, total:Number(row.total)||0, profit:Number(row.profit)||0, createdAt: row.created_at };
@@ -714,14 +735,15 @@
 
     async function addProduct(data){
       var res = await sb.from('products').insert({
-        name:data.name, sku:data.sku||null, price:data.price, cost:data.cost, stock:data.stock||0, min_stock:data.minStock
+        name:up(data.name), brand:up(data.brand)||null, sku:up(data.sku)||null, price:data.price, cost:data.cost, stock:data.stock||0, min_stock:data.minStock
       });
       if (res.error) throw res.error;
     }
     async function updateProduct(id, data){
       var patch = {};
-      if (data.name!==undefined) patch.name = data.name;
-      if (data.sku!==undefined) patch.sku = data.sku||null;
+      if (data.name!==undefined) patch.name = up(data.name);
+      if (data.brand!==undefined) patch.brand = up(data.brand)||null;
+      if (data.sku!==undefined) patch.sku = up(data.sku)||null;
       if (data.price!==undefined) patch.price = data.price;
       if (data.cost!==undefined) patch.cost = data.cost;
       if (data.stock!==undefined) patch.stock = data.stock;
@@ -740,7 +762,7 @@
       var profit = (unitPrice-unitCost)*qty;
       var newStock = Math.max(0, (Number(product.stock)||0) - qty);
       var res1 = await sb.from('sales').insert({
-        product_id: product.id, product_name: product.name, qty: qty,
+        product_id: product.id, product_name: up(product.name), qty: qty,
         unit_price: unitPrice, unit_cost: unitCost, total: total, profit: profit
       });
       if (res1.error) throw res1.error;
@@ -784,7 +806,7 @@
   })();
 
   /* ============ app state ============ */
-  var state = { productSearch:'', salesSearch:'', activeTab:'productos' };
+  var state = { productSearch:'', salesSearch:'', activeTab:'productos', brandFilter:'', productSort:'brand' };
 
   /* ============ dialog helpers ============ */
   function openDialog(id){ document.getElementById(id).showModal(); }
@@ -850,20 +872,36 @@
   function renderProducts(){
     var tbody = document.getElementById('products-tbody');
     var empty = document.getElementById('products-empty');
+    refreshBrandOptions();
     var q = state.productSearch.trim().toLowerCase();
     var list = Store.products.filter(function(p){
+      if (state.brandFilter === '__none__'){ if (p.brand) return false; }
+      else if (state.brandFilter && (p.brand||'') !== state.brandFilter) return false;
       if (!q) return true;
-      return (p.name||'').toLowerCase().indexOf(q)!==-1 || (p.sku||'').toLowerCase().indexOf(q)!==-1;
-    }).slice().sort(function(a,b){ return (a.name||'').localeCompare(b.name||'', 'es'); });
+      return (p.name||'').toLowerCase().indexOf(q)!==-1 || (p.sku||'').toLowerCase().indexOf(q)!==-1 || (p.brand||'').toLowerCase().indexOf(q)!==-1;
+    }).slice().sort(function(a,b){
+      if (state.productSort === 'stock') return (Number(a.stock)||0) - (Number(b.stock)||0) || (a.name||'').localeCompare(b.name||'', 'es');
+      if (state.productSort === 'brand'){
+        var ab = a.brand||'\uffff', bb = b.brand||'\uffff';
+        var c = ab.localeCompare(bb, 'es'); if (c) return c;
+      }
+      return (a.name||'').localeCompare(b.name||'', 'es');
+    });
 
     tbody.innerHTML = '';
     if (Store.products.length === 0){ empty.style.display = ''; return; }
     empty.style.display = 'none';
+    if (list.length === 0){
+      var trE = document.createElement('tr'); var tdE = document.createElement('td'); tdE.colSpan = 6;
+      tdE.style.textAlign = 'center'; tdE.style.color = 'var(--text-muted)'; tdE.style.padding = '22px';
+      tdE.textContent = 'No hay productos con ese filtro.'; trE.appendChild(tdE); tbody.appendChild(trE); return;
+    }
 
     list.forEach(function(p){
       var tr = document.createElement('tr');
       var tdName = document.createElement('td'); tdName.setAttribute('data-label','Producto');
       var nameWrap = document.createElement('div');
+      if (p.brand){ var brandEl = document.createElement('div'); brandEl.className = 'cell-brand'; brandEl.textContent = p.brand; nameWrap.appendChild(brandEl); }
       var nameEl = document.createElement('div'); nameEl.className = 'cell-name'; nameEl.textContent = p.name || '(sin nombre)';
       nameWrap.appendChild(nameEl);
       if (p.sku){ var skuEl = document.createElement('div'); skuEl.className = 'cell-sku'; skuEl.textContent = p.sku; nameWrap.appendChild(skuEl); }
@@ -902,6 +940,29 @@
       tr.appendChild(tdName); tr.appendChild(tdPrice); tr.appendChild(tdCost); tr.appendChild(tdStock); tr.appendChild(tdValue); tr.appendChild(tdActions);
       tbody.appendChild(tr);
     });
+  }
+
+  function allBrands(){
+    var set = {};
+    Store.products.forEach(function(p){ if (p.brand) set[p.brand] = true; });
+    return Object.keys(set).sort(function(a,b){ return a.localeCompare(b,'es'); });
+  }
+  function refreshBrandOptions(){
+    var brands = allBrands();
+    var sel = document.getElementById('brand-filter');
+    if (state.brandFilter && state.brandFilter !== '__none__' && brands.indexOf(state.brandFilter) === -1) state.brandFilter = '';
+    sel.innerHTML = '';
+    var all = document.createElement('option'); all.value = ''; all.textContent = 'Todas las marcas (' + Store.products.length + ')'; sel.appendChild(all);
+    brands.forEach(function(b){
+      var n = Store.products.filter(function(p){ return p.brand === b; }).length;
+      var o = document.createElement('option'); o.value = b; o.textContent = b + ' (' + n + ')'; sel.appendChild(o);
+    });
+    if (Store.products.some(function(p){ return !p.brand; })){
+      var o2 = document.createElement('option'); o2.value = '__none__'; o2.textContent = 'Sin marca'; sel.appendChild(o2);
+    }
+    sel.value = state.brandFilter;
+    var dl = document.getElementById('brand-list'); dl.innerHTML = '';
+    brands.forEach(function(b){ var o = document.createElement('option'); o.value = b; dl.appendChild(o); });
   }
 
   function renderDeleteControl(holder, product){
@@ -1046,6 +1107,7 @@
       if (!p) return;
       document.getElementById('product-dialog-title').textContent = 'Editar producto';
       document.getElementById('product-form-submit').textContent = 'Guardar cambios';
+      document.getElementById('f-brand').value = p.brand || '';
       document.getElementById('f-name').value = p.name || '';
       document.getElementById('f-sku').value = p.sku || '';
       document.getElementById('f-price').value = p.price != null ? p.price : '';
@@ -1060,19 +1122,20 @@
       document.getElementById('f-stock').value = 0;
     }
     openDialog('product-dialog');
-    setTimeout(function(){ document.getElementById('f-name').focus(); }, 50);
+    setTimeout(function(){ document.getElementById('f-brand').focus(); }, 50);
   }
   document.getElementById('btn-new-product').addEventListener('click', function(){ openProductDialog(null); });
   document.getElementById('btn-empty-new-product').addEventListener('click', function(){ openProductDialog(null); });
 
   document.getElementById('product-form').addEventListener('submit', async function(e){
     e.preventDefault();
-    var name = document.getElementById('f-name').value.trim();
+    var name = up(document.getElementById('f-name').value);
+    var brand = up(document.getElementById('f-brand').value);
     var price = Number(document.getElementById('f-price').value);
     var cost = document.getElementById('f-cost').value === '' ? null : Number(document.getElementById('f-cost').value);
     var stock = Number(document.getElementById('f-stock').value);
     var minStock = document.getElementById('f-minstock').value === '' ? null : Number(document.getElementById('f-minstock').value);
-    var sku = document.getElementById('f-sku').value.trim();
+    var sku = up(document.getElementById('f-sku').value);
     var err = document.getElementById('product-form-error');
     if (!name || !(price >= 0) || isNaN(price) || (!editingProductId && (!(stock >= 0) || isNaN(stock)))){
       err.textContent = 'Revisa el nombre, precio y stock.'; err.classList.add('show'); return;
@@ -1081,10 +1144,10 @@
     var btn = document.getElementById('product-form-submit'); btn.disabled = true;
     try{
       if (editingProductId){
-        await Store.updateProduct(editingProductId, {name:name, sku:sku, price:price, cost:cost, minStock:minStock});
+        await Store.updateProduct(editingProductId, {name:name, brand:brand, sku:sku, price:price, cost:cost, minStock:minStock});
         toast('Producto actualizado');
       } else {
-        await Store.addProduct({name:name, sku:sku, price:price, cost:cost, stock:stock, minStock:minStock});
+        await Store.addProduct({name:name, brand:brand, sku:sku, price:price, cost:cost, stock:stock, minStock:minStock});
         toast('Producto agregado');
       }
       closeDialog('product-dialog');
@@ -1130,9 +1193,9 @@
   function refreshSellProductOptions(preselectId){
     var sel = document.getElementById('f-sell-product'); sel.innerHTML = '';
     Store.products.filter(function(p){ return (Number(p.stock)||0) > 0; })
-      .slice().sort(function(a,b){ return (a.name||'').localeCompare(b.name||'', 'es'); })
+      .slice().sort(function(a,b){ return ((a.brand||'')+' '+a.name).localeCompare((b.brand||'')+' '+b.name, 'es'); })
       .forEach(function(p){
-        var opt = document.createElement('option'); opt.value = p.id; opt.textContent = p.name + ' — ' + num(p.stock) + ' u. disponibles';
+        var opt = document.createElement('option'); opt.value = p.id; opt.textContent = (p.brand ? p.brand + ' · ' : '') + p.name + ' — ' + num(p.stock) + ' u. disponibles';
         sel.appendChild(opt);
       });
     if (preselectId) sel.value = preselectId;
@@ -1206,6 +1269,8 @@
   /* ============ search ============ */
   document.getElementById('product-search').addEventListener('input', function(e){ state.productSearch = e.target.value; renderProducts(); });
   document.getElementById('sales-search').addEventListener('input', function(e){ state.salesSearch = e.target.value; renderSales(); });
+  document.getElementById('brand-filter').addEventListener('change', function(e){ state.brandFilter = e.target.value; renderProducts(); });
+  document.getElementById('product-sort').addEventListener('change', function(e){ state.productSort = e.target.value; renderProducts(); });
 
   /* ============ export: shared helpers ============ */
   function b64EncodeUtf8(str){ return btoa(unescape(encodeURIComponent(str))); }
@@ -1227,9 +1292,9 @@
     var err = document.getElementById('export-error'); err.classList.remove('show');
     try{
       var wb = XLSX.utils.book_new();
-      var prodHeader = ['Nombre','SKU','Precio','Costo','Stock','Stock mínimo','Valor stock'];
+      var prodHeader = ['Marca','Nombre','SKU','Precio','Costo','Stock','Stock mínimo','Valor stock'];
       var prodRows = Store.products.map(function(p){
-        return [p.name||'', p.sku||'', Number(p.price)||0, p.cost!=null?Number(p.cost):'', Number(p.stock)||0, p.minStock!=null?Number(p.minStock):'', (Number(p.stock)||0)*(Number(p.price)||0)];
+        return [p.brand||'', p.name||'', p.sku||'', Number(p.price)||0, p.cost!=null?Number(p.cost):'', Number(p.stock)||0, p.minStock!=null?Number(p.minStock):'', (Number(p.stock)||0)*(Number(p.price)||0)];
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([prodHeader].concat(prodRows)), 'Productos');
 
@@ -1250,7 +1315,7 @@
   var PDF_MARK = 'MTBK64:';
   function buildPdfBackupChunks(){
     var payload = Store.products.map(function(p){
-      return [p.name||'', p.sku||'', Number(p.price)||0, p.cost!=null?Number(p.cost):null, Number(p.stock)||0, p.minStock!=null?Number(p.minStock):null];
+      return [p.name||'', p.sku||'', Number(p.price)||0, p.cost!=null?Number(p.cost):null, Number(p.stock)||0, p.minStock!=null?Number(p.minStock):null, p.brand||''];
     });
     var b64 = b64EncodeUtf8(JSON.stringify({t:'mitienda', v:1, products:payload}));
     var chunks = [];
@@ -1308,8 +1373,8 @@
       doc.text('Valor en inventario: ' + money(invValue), MARGIN, y); y+=10;
 
       heading('Productos');
-      table(['Nombre','SKU','Precio','Costo','Stock','Valor stock'],
-        Store.products.map(function(p){ return [p.name||'', p.sku||'—', money(p.price), p.cost?money(p.cost):'—', num(p.stock), money((Number(p.stock)||0)*(Number(p.price)||0))]; }),
+      table(['Marca / Nombre','SKU','Precio','Costo','Stock','Valor stock'],
+        Store.products.map(function(p){ return [(p.brand ? p.brand + ' · ' : '') + (p.name||''), p.sku||'—', money(p.price), p.cost?money(p.cost):'—', num(p.stock), money((Number(p.stock)||0)*(Number(p.price)||0))]; }),
         [52,28,26,26,20,30], ['left','left','right','right','right','right']);
 
       heading('Ventas');
@@ -1337,6 +1402,7 @@
   /* ============ import ============ */
   var HEADER_SYNONYMS = {
     name: ['nombre','producto','product','name','articulo'],
+    brand: ['marca','brand'],
     sku: ['sku','codigo','code'],
     price: ['precio','price','preciodeventa','precioventa'],
     cost: ['costo','cost','preciocosto'],
@@ -1373,6 +1439,7 @@
       out.push({
         name: String(name).trim(),
         sku: idx.sku!==-1 && row[idx.sku]!=null ? String(row[idx.sku]).trim() : '',
+        brand: idx.brand!==-1 && row[idx.brand]!=null ? String(row[idx.brand]).trim() : '',
         price: price,
         cost: idx.cost!==-1 && row[idx.cost]!=null && row[idx.cost]!=='' ? Number(row[idx.cost]) : null,
         stock: idx.stock!==-1 && row[idx.stock]!=null && row[idx.stock]!=='' ? Number(row[idx.stock]) : null,
@@ -1403,7 +1470,7 @@
     var json = JSON.parse(b64DecodeUtf8(b64));
     if (!json || json.t !== 'mitienda' || !Array.isArray(json.products)) throw new Error('bad-data');
     return json.products.map(function(arr){
-      return { name: arr[0]||'', sku: arr[1]||'', price: Number(arr[2])||0, cost: arr[3]!=null?Number(arr[3]):null, stock: Number(arr[4])||0, minStock: arr[5]!=null?Number(arr[5]):null };
+      return { name: arr[0]||'', sku: arr[1]||'', price: Number(arr[2])||0, cost: arr[3]!=null?Number(arr[3]):null, stock: Number(arr[4])||0, minStock: arr[5]!=null?Number(arr[5]):null, brand: arr[6]||'' };
     }).filter(function(p){ return p.name; });
   }
   async function runImportMerge(rows){
@@ -1420,12 +1487,13 @@
         if (existing){
           var patch = {name: row.name, price: row.price};
           if (row.sku) patch.sku = row.sku;
+          if (row.brand) patch.brand = row.brand;
           if (row.cost !== null) patch.cost = row.cost;
           if (row.stock !== null) patch.stock = row.stock;
           if (row.minStock !== null) patch.minStock = row.minStock;
           await Store.updateProduct(existing.id, patch); updated++;
         } else {
-          await Store.addProduct({ name: row.name, sku: row.sku||'', price: row.price, cost: row.cost, stock: row.stock!==null?row.stock:0, minStock: row.minStock });
+          await Store.addProduct({ name: row.name, brand: row.brand||'', sku: row.sku||'', price: row.price, cost: row.cost, stock: row.stock!==null?row.stock:0, minStock: row.minStock });
           added++;
         }
       }catch(e){ skipped++; }
