@@ -504,13 +504,17 @@
           <span class="field-hint" id="sell-stock-hint" style="margin-top:0;"></span>
         </div>
       </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label for="f-sell-price">Precio unitario</label>
+        <input type="number" id="f-sell-price" min="0" step="1">
+        <div class="field-hint">Puedes cambiarlo para esta venta (descuento, precio especial, etc).</div>
+      </div>
       <div class="sell-summary">
-        <div class="sell-summary-row"><span>Precio unitario</span><span id="sell-unit-price" class="num">$0</span></div>
         <div class="sell-summary-row"><span>Ganancia unitaria</span><span id="sell-unit-profit" class="num profit">$0</span></div>
         <div class="sell-summary-row total"><span>Total a cobrar</span><span id="sell-total" class="num">$0</span></div>
         <div class="sell-summary-row"><span>Ganancia de la venta</span><span id="sell-profit" class="num profit">$0</span></div>
       </div>
-      <div class="field-error" id="sell-form-error">No hay stock suficiente para esa cantidad.</div>
+      <div class="field-error" id="sell-form-error">Revisa el precio y la cantidad: no puede haber más stock vendido del disponible ni un precio inválido.</div>
     </div>
     <div class="dialog-foot">
       <button type="button" class="btn btn-ghost" data-close-dialog="sell-dialog">Cancelar</button>
@@ -686,8 +690,8 @@
       var res = await sb.from('products').delete().eq('id', id);
       if (res.error) throw res.error;
     }
-    async function recordSale(product, qty){
-      var unitPrice = Number(product.price)||0;
+    async function recordSale(product, qty, unitPriceOverride){
+      var unitPrice = unitPriceOverride != null ? Number(unitPriceOverride) : (Number(product.price)||0);
       var unitCost = Number(product.cost)||0;
       var total = unitPrice*qty;
       var profit = (unitPrice-unitCost)*qty;
@@ -978,10 +982,10 @@
   function updateSellSummary(){
     var p = Store.products.find(function(x){ return x.id === document.getElementById('f-sell-product').value; });
     var qtyInput = document.getElementById('f-sell-qty');
+    var priceInput = document.getElementById('f-sell-price');
     var qty = Math.max(1, parseInt(qtyInput.value,10) || 1);
     var err = document.getElementById('sell-form-error'), submit = document.getElementById('sell-form-submit');
     if (!p){
-      document.getElementById('sell-unit-price').textContent = money(0);
       document.getElementById('sell-unit-profit').textContent = money(0);
       document.getElementById('sell-total').textContent = money(0);
       document.getElementById('sell-profit').textContent = money(0);
@@ -990,13 +994,13 @@
     }
     var stock = Number(p.stock)||0;
     if (qty > stock){ qty = stock; qtyInput.value = stock; }
-    var unitPrice = Number(p.price)||0, unitCost = Number(p.cost)||0;
-    document.getElementById('sell-unit-price').textContent = money(unitPrice);
+    var unitPrice = priceInput.value === '' ? 0 : Number(priceInput.value);
+    var unitCost = Number(p.cost)||0;
     document.getElementById('sell-unit-profit').textContent = money(unitPrice-unitCost);
     document.getElementById('sell-total').textContent = money(unitPrice*qty);
     document.getElementById('sell-profit').textContent = money((unitPrice-unitCost)*qty);
     document.getElementById('sell-stock-hint').textContent = 'Disponible: ' + num(stock);
-    var insufficient = stock <= 0 || qty > stock || qty < 1;
+    var insufficient = stock <= 0 || qty > stock || qty < 1 || isNaN(unitPrice) || unitPrice < 0;
     err.classList.toggle('show', insufficient);
     submit.disabled = insufficient;
   }
@@ -1006,13 +1010,20 @@
     }
     refreshSellProductOptions(preselectId);
     document.getElementById('f-sell-qty').value = 1;
+    var selected = Store.products.find(function(x){ return x.id === document.getElementById('f-sell-product').value; });
+    document.getElementById('f-sell-price').value = selected ? Number(selected.price)||0 : 0;
     updateSellSummary();
     openDialog('sell-dialog');
   }
   document.getElementById('btn-record-sale').addEventListener('click', function(){ openSellDialog(null); });
   document.getElementById('btn-record-sale-top').addEventListener('click', function(){ openSellDialog(null); });
-  document.getElementById('f-sell-product').addEventListener('change', updateSellSummary);
+  document.getElementById('f-sell-product').addEventListener('change', function(){
+    var p = Store.products.find(function(x){ return x.id === document.getElementById('f-sell-product').value; });
+    document.getElementById('f-sell-price').value = p ? Number(p.price)||0 : 0;
+    updateSellSummary();
+  });
   document.getElementById('f-sell-qty').addEventListener('input', updateSellSummary);
+  document.getElementById('f-sell-price').addEventListener('input', updateSellSummary);
   document.getElementById('sell-qty-minus').addEventListener('click', function(){
     var inp = document.getElementById('f-sell-qty'); inp.value = Math.max(1, (parseInt(inp.value,10)||1) - 1); updateSellSummary();
   });
@@ -1023,10 +1034,12 @@
     e.preventDefault();
     var p = Store.products.find(function(x){ return x.id === document.getElementById('f-sell-product').value; });
     var qty = Math.max(1, parseInt(document.getElementById('f-sell-qty').value,10) || 1);
-    if (!p || qty > (Number(p.stock)||0)){ document.getElementById('sell-form-error').classList.add('show'); return; }
+    var priceVal = document.getElementById('f-sell-price').value;
+    var unitPrice = priceVal === '' ? NaN : Number(priceVal);
+    if (!p || qty > (Number(p.stock)||0) || isNaN(unitPrice) || unitPrice < 0){ document.getElementById('sell-form-error').classList.add('show'); return; }
     var btn = document.getElementById('sell-form-submit'); btn.disabled = true;
     try{
-      await Store.recordSale(p, qty);
+      await Store.recordSale(p, qty, unitPrice);
       toast('Venta registrada: ' + p.name);
       closeDialog('sell-dialog');
     } finally { btn.disabled = false; }
