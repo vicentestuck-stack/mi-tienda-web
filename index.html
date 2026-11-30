@@ -595,6 +595,11 @@
     </button>
   </div>
   <div class="dialog-body">
+    <div class="field" style="margin-bottom:16px;">
+      <label for="export-brand-filter">Marca a exportar</label>
+      <select id="export-brand-filter"><option value="">Todas las marcas</option></select>
+      <div class="field-hint">Elige una marca para exportar solo sus productos y ventas, o deja "Todas las marcas".</div>
+    </div>
     <div class="export-option">
       <div><div class="export-option-title">Excel (.xlsx)</div><div class="field-hint">Dos hojas: Productos y Ventas.</div></div>
       <button type="button" class="btn btn-primary btn-sm" id="btn-export-xlsx">Descargar</button>
@@ -1287,25 +1292,58 @@
     setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
   }
 
+  /* ============ export: brand scoping ============ */
+  function exportProductsFor(brandValue){
+    if (!brandValue) return Store.products;
+    if (brandValue === '__none__') return Store.products.filter(function(p){ return !p.brand; });
+    return Store.products.filter(function(p){ return p.brand === brandValue; });
+  }
+  function exportSalesFor(brandValue, products){
+    if (!brandValue) return Store.sales;
+    var ids = {};
+    products.forEach(function(p){ ids[p.id] = true; });
+    return Store.sales.filter(function(s){ return ids[s.productId]; });
+  }
+  function refreshExportBrandOptions(){
+    var brands = allBrands();
+    var sel = document.getElementById('export-brand-filter');
+    var prev = sel.value;
+    sel.innerHTML = '';
+    var all = document.createElement('option'); all.value = ''; all.textContent = 'Todas las marcas (' + Store.products.length + ')'; sel.appendChild(all);
+    brands.forEach(function(b){
+      var n = Store.products.filter(function(p){ return p.brand === b; }).length;
+      var o = document.createElement('option'); o.value = b; o.textContent = b + ' (' + n + ')'; sel.appendChild(o);
+    });
+    if (Store.products.some(function(p){ return !p.brand; })){
+      var o2 = document.createElement('option'); o2.value = '__none__'; o2.textContent = 'Sin marca'; sel.appendChild(o2);
+    }
+    if (Array.prototype.some.call(sel.options, function(o){ return o.value === prev; })) sel.value = prev;
+  }
+
   /* ============ export: Excel ============ */
   async function exportExcel(){
     var err = document.getElementById('export-error'); err.classList.remove('show');
     try{
+      var brandValue = document.getElementById('export-brand-filter').value;
+      var products = exportProductsFor(brandValue);
+      var sales = exportSalesFor(brandValue, products);
+
       var wb = XLSX.utils.book_new();
       var prodHeader = ['Marca','Nombre','SKU','Precio','Costo','Stock','Stock mínimo','Valor stock'];
-      var prodRows = Store.products.map(function(p){
+      var prodRows = products.map(function(p){
         return [p.brand||'', p.name||'', p.sku||'', Number(p.price)||0, p.cost!=null?Number(p.cost):'', Number(p.stock)||0, p.minStock!=null?Number(p.minStock):'', (Number(p.stock)||0)*(Number(p.price)||0)];
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([prodHeader].concat(prodRows)), 'Productos');
 
       var saleHeader = ['Fecha','Producto','Cantidad','Precio unitario','Costo unitario','Total','Ganancia'];
-      var saleRows = Store.sales.map(function(s){
+      var saleRows = sales.map(function(s){
         return [fmtDate(s.createdAt), s.productName||'', Number(s.qty)||0, Number(s.unitPrice)||0, Number(s.unitCost)||0, Number(s.total)||0, Number(s.profit)||0];
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([saleHeader].concat(saleRows)), 'Ventas');
 
       var out = XLSX.write(wb, {bookType:'xlsx', type:'array'});
-      triggerDownload(new Blob([out], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), 'mi-tienda_' + timestampForFilename() + '.xlsx');
+      var suffix = brandValue ? '_' + up(brandValue === '__none__' ? 'sin-marca' : brandValue).replace(/[^A-Z0-9]+/gi,'-') : '';
+      triggerDownload(new Blob([out], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), 'mi-tienda' + suffix + '_' + timestampForFilename() + '.xlsx');
       toast('Excel descargado');
       closeDialog('export-dialog');
     }catch(e){ err.textContent = 'No se pudo generar el Excel. Intenta de nuevo.'; err.classList.add('show'); }
@@ -1313,8 +1351,8 @@
 
   /* ============ export: PDF ============ */
   var PDF_MARK = 'MTBK64:';
-  function buildPdfBackupChunks(){
-    var payload = Store.products.map(function(p){
+  function buildPdfBackupChunks(products){
+    var payload = products.map(function(p){
       return [p.name||'', p.sku||'', Number(p.price)||0, p.cost!=null?Number(p.cost):null, Number(p.stock)||0, p.minStock!=null?Number(p.minStock):null, p.brand||''];
     });
     var b64 = b64EncodeUtf8(JSON.stringify({t:'mitienda', v:1, products:payload}));
@@ -1325,6 +1363,9 @@
   async function exportPdf(){
     var err = document.getElementById('export-error'); err.classList.remove('show');
     try{
+      var brandValue = document.getElementById('export-brand-filter').value;
+      var products = exportProductsFor(brandValue);
+      var sales = exportSalesFor(brandValue, products);
       var jsPDFCtor = (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : window.jsPDF;
       var doc = new jsPDFCtor({unit:'mm', format:'a4'});
       var MARGIN = 14, pageH = doc.internal.pageSize.getHeight();
@@ -1362,11 +1403,12 @@
         y += 4;
       }
 
-      heading('Mi Tienda — Reporte');
+      var brandLabel = brandValue === '__none__' ? 'Sin marca' : brandValue;
+      heading('Mi Tienda — Reporte' + (brandLabel ? ' — ' + brandLabel : ''));
       sub(new Date().toLocaleString('es-CL'));
-      var totalRevenue = Store.sales.reduce(function(a,s){ return a+(Number(s.total)||0); },0);
-      var totalProfit = Store.sales.reduce(function(a,s){ return a+(Number(s.profit)||0); },0);
-      var invValue = Store.products.reduce(function(a,p){ return a+(Number(p.stock)||0)*(Number(p.price)||0); },0);
+      var totalRevenue = sales.reduce(function(a,s){ return a+(Number(s.total)||0); },0);
+      var totalProfit = sales.reduce(function(a,s){ return a+(Number(s.profit)||0); },0);
+      var invValue = products.reduce(function(a,p){ return a+(Number(p.stock)||0)*(Number(p.price)||0); },0);
       doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(20);
       doc.text('Ingresos totales: ' + money(totalRevenue), MARGIN, y); y+=6;
       doc.text('Ganancia total: ' + money(totalProfit), MARGIN, y); y+=6;
@@ -1374,12 +1416,12 @@
 
       heading('Productos');
       table(['Marca / Nombre','SKU','Precio','Costo','Stock','Valor stock'],
-        Store.products.map(function(p){ return [(p.brand ? p.brand + ' · ' : '') + (p.name||''), p.sku||'—', money(p.price), p.cost?money(p.cost):'—', num(p.stock), money((Number(p.stock)||0)*(Number(p.price)||0))]; }),
+        products.map(function(p){ return [(p.brand ? p.brand + ' · ' : '') + (p.name||''), p.sku||'—', money(p.price), p.cost?money(p.cost):'—', num(p.stock), money((Number(p.stock)||0)*(Number(p.price)||0))]; }),
         [52,28,26,26,20,30], ['left','left','right','right','right','right']);
 
       heading('Ventas');
       table(['Fecha','Producto','Cant.','Total','Ganancia'],
-        Store.sales.map(function(s){ return [fmtDate(s.createdAt), s.productName||'—', num(s.qty), money(s.total), money(s.profit)]; }),
+        sales.map(function(s){ return [fmtDate(s.createdAt), s.productName||'—', num(s.qty), money(s.total), money(s.profit)]; }),
         [34,70,20,30,28], ['left','left','right','right','right']);
 
       doc.addPage(); y = MARGIN;
@@ -1387,15 +1429,20 @@
       sub('No modifiques esta página. Vuelve a subir este PDF en "Importar" para recuperar tu catálogo.');
       y += 2;
       doc.setFont('courier','normal'); doc.setFontSize(8);
-      buildPdfBackupChunks().forEach(function(chunk){ ensureSpace(4.2); doc.text('(' + PDF_MARK + chunk + ')', MARGIN, y); y += 4.2; });
+      buildPdfBackupChunks(products).forEach(function(chunk){ ensureSpace(4.2); doc.text('(' + PDF_MARK + chunk + ')', MARGIN, y); y += 4.2; });
 
-      triggerDownload(doc.output('blob'), 'mi-tienda_' + timestampForFilename() + '.pdf');
+      var pdfSuffix = brandValue ? '_' + up(brandLabel).replace(/[^A-Z0-9]+/gi,'-') : '';
+      triggerDownload(doc.output('blob'), 'mi-tienda' + pdfSuffix + '_' + timestampForFilename() + '.pdf');
       toast('PDF descargado');
       closeDialog('export-dialog');
     }catch(e){ err.textContent = 'No se pudo generar el PDF. Intenta de nuevo.'; err.classList.add('show'); }
   }
 
-  document.getElementById('btn-export').addEventListener('click', function(){ document.getElementById('export-error').classList.remove('show'); openDialog('export-dialog'); });
+  document.getElementById('btn-export').addEventListener('click', function(){
+    document.getElementById('export-error').classList.remove('show');
+    refreshExportBrandOptions();
+    openDialog('export-dialog');
+  });
   document.getElementById('btn-export-xlsx').addEventListener('click', exportExcel);
   document.getElementById('btn-export-pdf').addEventListener('click', exportPdf);
 
