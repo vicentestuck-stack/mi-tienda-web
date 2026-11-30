@@ -238,6 +238,25 @@
   .export-option-title{font-weight:600; font-size:13.5px;}
   #import-status{background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:12.5px; margin-top:10px; max-height:140px; overflow-y:auto;}
 
+  .debtors-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:14px;}
+  .debtor-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px;}
+  .debtor-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px;}
+  .debtor-name{font-weight:700; font-size:14.5px;}
+  .debtor-sub{font-size:12px; color:var(--text-muted); margin-top:2px;}
+  .debtor-actions{display:flex; gap:4px;}
+  .debtor-installments{display:flex; flex-direction:column; gap:6px;}
+  .installment-chip{
+    display:flex; align-items:center; gap:9px; padding:8px 10px; border:1px solid var(--border); border-radius:9px;
+    font-size:13px; cursor:pointer; background:var(--surface-alt); transition:border-color .15s;
+  }
+  .installment-chip input{width:16px; height:16px; accent-color:var(--accent); flex-shrink:0;}
+  .installment-chip.paid{background:var(--accent-weak); border-color:var(--accent); color:var(--accent-strong); text-decoration:line-through; text-decoration-color:var(--accent-strong); opacity:.85;}
+  .installment-chip .inst-amount{margin-left:auto; font-variant-numeric:tabular-nums; font-weight:600; text-decoration:inherit;}
+  .debtor-progress{display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); border-top:1px dashed var(--border); padding-top:10px;}
+  .debtor-progress .balance{font-weight:700;}
+  .debtor-progress .balance.settled{color:var(--accent-strong);}
+  .debtor-progress .balance.pending{color:var(--danger);}
+
   #toasts{position:fixed; bottom:calc(18px + var(--safe-bottom)); right:18px; z-index:60; display:flex; flex-direction:column; gap:8px; max-width:300px;}
   .toast{background:var(--text); color:var(--bg); padding:11px 14px; border-radius:9px; font-size:13px; box-shadow:0 8px 24px -8px rgba(0,0,0,.4); display:flex; align-items:center; gap:8px; animation:toast-in .18s ease-out;}
   @keyframes toast-in{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
@@ -358,6 +377,7 @@
   <nav class="tabs">
     <button class="tab" data-tab="productos">Productos</button>
     <button class="tab" data-tab="ventas">Ventas</button>
+    <button class="tab" data-tab="deudores">Deudores</button>
   </nav>
 
   <section class="view" id="view-productos">
@@ -414,6 +434,26 @@
         <h3>Todavía no registras ventas</h3>
         <p>Cuando vendas un producto, reduce su stock y queda aquí con su ganancia.</p>
       </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-deudores">
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" id="debtor-search" placeholder="Buscar por cliente o producto…">
+      </div>
+      <button class="btn btn-primary btn-sm" id="btn-new-debtor">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Nuevo deudor
+      </button>
+    </div>
+    <div id="debtors-grid" class="debtors-grid"></div>
+    <div class="empty-state" id="debtors-empty" style="display:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3Z"/><path d="M8 11c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3Z"/><path d="M2 20c0-3 3-5 6-5s6 2 6 5"/><path d="M14 15c3 0 6 2 6 5"/></svg>
+      <h3>Todavía no tienes deudores</h3>
+      <p>Registra una venta a cuotas y marca cada pago cuando lo recibas.</p>
+      <button class="btn btn-primary btn-sm" id="btn-empty-new-debtor">Agregar deudor</button>
     </div>
   </section>
 
@@ -639,6 +679,48 @@
   </div>
 </dialog>
 
+<!-- Debtor modal (create / edit) -->
+<dialog id="debtor-dialog">
+  <form id="debtor-form">
+    <div class="dialog-head">
+      <div>
+        <h2 id="debtor-dialog-title">Nuevo deudor</h2>
+        <p>Registra una venta a cuotas y su plan de pago.</p>
+      </div>
+      <button type="button" class="dialog-close" data-close-dialog="debtor-dialog" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label for="f-debtor-name">Cliente</label>
+        <input type="text" id="f-debtor-name" required placeholder="Ej: Juan Pérez">
+      </div>
+      <div class="field">
+        <label for="f-debtor-product">Producto (opcional)</label>
+        <input type="text" id="f-debtor-product" list="debtor-product-options" placeholder="Ej: Paco Rabanne Black XS">
+        <datalist id="debtor-product-options"></datalist>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="f-debtor-total">Precio total</label>
+          <input type="number" id="f-debtor-total" min="0" step="1" required placeholder="0">
+        </div>
+        <div class="field" id="debtor-installments-field">
+          <label for="f-debtor-installments">Número de cuotas</label>
+          <input type="number" id="f-debtor-installments" min="1" step="1" value="2" required>
+        </div>
+      </div>
+      <div class="field-hint" id="debtor-installments-preview"></div>
+      <div class="field-error" id="debtor-form-error">Revisa los campos marcados.</div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-ghost" data-close-dialog="debtor-dialog">Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="debtor-form-submit">Guardar deudor</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -704,6 +786,7 @@
   var Store = (function(){
     var products = [];
     var sales = [];
+    var debts = [];
     var listeners = [];
     var ready = false;
     var channel = null;
@@ -717,12 +800,17 @@
     function mapSale(row){
       return { id:row.id, productId:row.product_id, productName:row.product_name||'', qty:row.qty, unitPrice:Number(row.unit_price)||0, unitCost: row.unit_cost!=null?Number(row.unit_cost):0, total:Number(row.total)||0, profit:Number(row.profit)||0, createdAt: row.created_at };
     }
+    function mapDebt(row){
+      return { id:row.id, customerName:row.customer_name||'', productName:row.product_name||'', totalPrice:Number(row.total_price)||0, installments: Array.isArray(row.installments)?row.installments:[], createdAt: row.created_at };
+    }
 
     async function loadAll(){
       var pr = await sb.from('products').select('*').order('name');
       var sr = await sb.from('sales').select('*').order('created_at', {ascending:false}).limit(500);
+      var dr = await sb.from('debts').select('*').order('created_at', {ascending:false});
       products = (pr.data||[]).map(mapProduct);
       sales = (sr.data||[]).map(mapSale);
+      debts = (dr.data||[]).map(mapDebt);
       notify();
     }
 
@@ -731,11 +819,12 @@
       channel = sb.channel('store-sync')
         .on('postgres_changes', {event:'*', schema:'public', table:'products'}, function(){ loadAll(); })
         .on('postgres_changes', {event:'*', schema:'public', table:'sales'}, function(){ loadAll(); })
+        .on('postgres_changes', {event:'*', schema:'public', table:'debts'}, function(){ loadAll(); })
         .subscribe();
     }
     function unsubscribeRealtime(){
       if (channel){ sb.removeChannel(channel); channel = null; }
-      products = []; sales = []; ready = false;
+      products = []; sales = []; debts = []; ready = false;
     }
 
     async function addProduct(data){
@@ -802,16 +891,45 @@
       if (res.error) throw res.error;
     }
 
+    async function addDebt(data){
+      var res = await sb.from('debts').insert({
+        customer_name: up(data.customerName), product_name: up(data.productName)||null,
+        total_price: data.totalPrice, installments: data.installments
+      });
+      if (res.error) throw res.error;
+    }
+    async function updateDebt(id, data){
+      var patch = {};
+      if (data.customerName!==undefined) patch.customer_name = up(data.customerName);
+      if (data.productName!==undefined) patch.product_name = up(data.productName)||null;
+      if (data.totalPrice!==undefined) patch.total_price = data.totalPrice;
+      if (data.installments!==undefined) patch.installments = data.installments;
+      var res = await sb.from('debts').update(patch).eq('id', id);
+      if (res.error) throw res.error;
+    }
+    async function deleteDebt(id){
+      var res = await sb.from('debts').delete().eq('id', id);
+      if (res.error) throw res.error;
+    }
+    async function toggleInstallment(debt, index, paid){
+      var installments = debt.installments.map(function(inst, i){
+        if (i !== index) return inst;
+        return Object.assign({}, inst, { paid: paid, paidAt: paid ? new Date().toISOString() : null });
+      });
+      await updateDebt(debt.id, {installments: installments});
+    }
+
     return {
       loadAll:loadAll, subscribeRealtime:subscribeRealtime, unsubscribeRealtime:unsubscribeRealtime, onChange:onChange,
       addProduct:addProduct, updateProduct:updateProduct, deleteProduct:deleteProduct, recordSale:recordSale, adjustStock:adjustStock,
       editSale:editSale, voidSale:voidSale,
-      get products(){ return products; }, get sales(){ return sales; }, get ready(){ return ready; }
+      addDebt:addDebt, updateDebt:updateDebt, deleteDebt:deleteDebt, toggleInstallment:toggleInstallment,
+      get products(){ return products; }, get sales(){ return sales; }, get debts(){ return debts; }, get ready(){ return ready; }
     };
   })();
 
   /* ============ app state ============ */
-  var state = { productSearch:'', salesSearch:'', activeTab:'productos', brandFilter:'', productSort:'brand' };
+  var state = { productSearch:'', salesSearch:'', debtorSearch:'', activeTab:'productos', brandFilter:'', productSort:'brand' };
 
   /* ============ dialog helpers ============ */
   function openDialog(id){ document.getElementById(id).showModal(); }
@@ -824,13 +942,14 @@
   });
 
   /* ============ tabs ============ */
-  var VALID_TABS = ['productos','ventas'];
+  var VALID_TABS = ['productos','ventas','deudores'];
   function applyTabFromHash(){
     var h = (location.hash || '').replace('#','');
     state.activeTab = VALID_TABS.indexOf(h) !== -1 ? h : 'productos';
     document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-tab') === state.activeTab); });
     document.getElementById('view-productos').classList.toggle('active', state.activeTab === 'productos');
     document.getElementById('view-ventas').classList.toggle('active', state.activeTab === 'ventas');
+    document.getElementById('view-deudores').classList.toggle('active', state.activeTab === 'deudores');
   }
   document.querySelectorAll('.tab').forEach(function(t){
     t.addEventListener('click', function(){ location.hash = t.getAttribute('data-tab'); });
@@ -858,7 +977,7 @@
     document.getElementById('stat-lowstock').textContent = num(lowStock.length);
     document.getElementById('stat-lowstock-sub').textContent = lowStock.length>0 ? 'revisa su reposición' : 'todo en buen nivel';
 
-    renderProducts(); renderSales(); renderSyncPill();
+    renderProducts(); renderSales(); renderDebtors(); renderSyncPill();
   }
   function renderSyncPill(){
     var dot = document.getElementById('sync-dot'), label = document.getElementById('sync-label');
@@ -1096,6 +1215,194 @@
       await Store.editSale(s, qty, price);
       toast('Venta actualizada');
       closeDialog('edit-sale-dialog');
+    } catch(e){
+      err.textContent = 'No se pudo guardar. Intenta de nuevo.'; err.classList.add('show');
+    } finally { btn.disabled = false; }
+  });
+
+  /* ============ render: debtors ============ */
+  function debtInstallmentStats(debt){
+    var paidAmount = 0, totalAmount = 0;
+    (debt.installments||[]).forEach(function(inst){
+      totalAmount += Number(inst.amount)||0;
+      if (inst.paid) paidAmount += Number(inst.amount)||0;
+    });
+    return { paid: paidAmount, total: totalAmount, balance: totalAmount - paidAmount };
+  }
+  function renderDebtors(){
+    var grid = document.getElementById('debtors-grid');
+    var empty = document.getElementById('debtors-empty');
+    var q = state.debtorSearch.trim().toLowerCase();
+    var list = Store.debts.filter(function(d){
+      if (!q) return true;
+      return (d.customerName||'').toLowerCase().indexOf(q)!==-1 || (d.productName||'').toLowerCase().indexOf(q)!==-1;
+    });
+    grid.innerHTML = '';
+    if (Store.debts.length === 0){ empty.style.display = ''; return; }
+    empty.style.display = 'none';
+
+    list.forEach(function(d){
+      var stats = debtInstallmentStats(d);
+      var card = document.createElement('div'); card.className = 'debtor-card';
+
+      var head = document.createElement('div'); head.className = 'debtor-head';
+      var nameWrap = document.createElement('div');
+      var nameEl = document.createElement('div'); nameEl.className = 'debtor-name'; nameEl.textContent = d.customerName || '(sin nombre)';
+      nameWrap.appendChild(nameEl);
+      var subEl = document.createElement('div'); subEl.className = 'debtor-sub';
+      subEl.textContent = (d.productName ? d.productName + ' · ' : '') + 'Total ' + money(d.totalPrice);
+      nameWrap.appendChild(subEl);
+      head.appendChild(nameWrap);
+
+      var actions = document.createElement('div'); actions.className = 'debtor-actions';
+      var btnEdit = document.createElement('button'); btnEdit.className = 'btn btn-sm btn-ghost'; btnEdit.setAttribute('aria-label','Editar');
+      btnEdit.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+      btnEdit.addEventListener('click', function(){ openDebtorDialog(d.id); });
+      actions.appendChild(btnEdit);
+      var deleteHolder = document.createElement('div');
+      renderDeleteDebtorControl(deleteHolder, d);
+      actions.appendChild(deleteHolder);
+      head.appendChild(actions);
+      card.appendChild(head);
+
+      var instWrap = document.createElement('div'); instWrap.className = 'debtor-installments';
+      (d.installments||[]).forEach(function(inst, i){
+        var label = document.createElement('label'); label.className = 'installment-chip' + (inst.paid ? ' paid' : '');
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!inst.paid;
+        cb.addEventListener('change', async function(){
+          cb.disabled = true;
+          try{ await Store.toggleInstallment(d, i, cb.checked); }
+          finally { cb.disabled = false; }
+        });
+        var txt = document.createElement('span'); txt.textContent = 'Cuota ' + (i+1) + (inst.paid ? ' · pagada' : '');
+        var amt = document.createElement('span'); amt.className = 'inst-amount'; amt.textContent = money(inst.amount);
+        label.appendChild(cb); label.appendChild(txt); label.appendChild(amt);
+        instWrap.appendChild(label);
+      });
+      card.appendChild(instWrap);
+
+      var progress = document.createElement('div'); progress.className = 'debtor-progress';
+      var paidSpan = document.createElement('span'); paidSpan.textContent = 'Pagado: ' + money(stats.paid) + ' de ' + money(stats.total);
+      var balanceSpan = document.createElement('span'); balanceSpan.className = 'balance ' + (stats.balance<=0 ? 'settled' : 'pending');
+      balanceSpan.textContent = stats.balance<=0 ? 'Saldado' : 'Saldo: ' + money(stats.balance);
+      progress.appendChild(paidSpan); progress.appendChild(balanceSpan);
+      card.appendChild(progress);
+
+      grid.appendChild(card);
+    });
+  }
+
+  function renderDeleteDebtorControl(holder, debt){
+    holder.innerHTML = '';
+    var btn = document.createElement('button'); btn.className = 'btn btn-sm btn-danger-ghost'; btn.setAttribute('aria-label','Eliminar');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/></svg>';
+    btn.addEventListener('click', function(){
+      holder.innerHTML = '';
+      var wrap = document.createElement('div'); wrap.className = 'inline-confirm';
+      var label = document.createElement('span'); label.textContent = '¿Eliminar?'; label.style.color='var(--text-muted)';
+      var yes = document.createElement('button'); yes.className='btn btn-sm btn-danger-ghost'; yes.textContent='Sí';
+      var no = document.createElement('button'); no.className='btn btn-sm btn-ghost'; no.textContent='No';
+      yes.addEventListener('click', async function(){ await Store.deleteDebt(debt.id); toast('Deudor eliminado'); });
+      no.addEventListener('click', function(){ renderDeleteDebtorControl(holder, debt); });
+      wrap.appendChild(label); wrap.appendChild(yes); wrap.appendChild(no);
+      holder.appendChild(wrap);
+      setTimeout(function(){ if (holder.contains(wrap)) renderDeleteDebtorControl(holder, debt); }, 5000);
+    });
+    holder.appendChild(btn);
+  }
+
+  document.getElementById('debtor-search').addEventListener('input', function(e){ state.debtorSearch = e.target.value; renderDebtors(); });
+
+  /* ============ debtor dialog ============ */
+  var editingDebtorId = null;
+  function buildEvenInstallments(total, n){
+    total = Math.max(0, Number(total)||0);
+    n = Math.max(1, parseInt(n,10)||1);
+    var base = Math.floor(total / n);
+    var remainder = total - base * n;
+    var out = [];
+    for (var i=0;i<n;i++){
+      var amount = base + (i === n-1 ? remainder : 0);
+      out.push({ amount: amount, paid:false, paidAt:null });
+    }
+    return out;
+  }
+  function updateDebtorInstallmentsPreview(){
+    var total = Number(document.getElementById('f-debtor-total').value)||0;
+    var n = Math.max(1, parseInt(document.getElementById('f-debtor-installments').value,10)||1);
+    if (editingDebtorId){
+      document.getElementById('debtor-installments-preview').textContent = 'El precio total y el número de cuotas no se pueden cambiar aquí (las cuotas ya pueden tener pagos). Elimina y crea uno nuevo si lo necesitas.';
+      return;
+    }
+    var installments = buildEvenInstallments(total, n);
+    document.getElementById('debtor-installments-preview').textContent =
+      n + ' cuota' + (n===1?'':'s') + ' de ' + installments.map(function(i){ return money(i.amount); }).join(' + ');
+  }
+  function refreshDebtorProductOptions(){
+    var dl = document.getElementById('debtor-product-options'); dl.innerHTML = '';
+    Store.products.forEach(function(p){
+      var o = document.createElement('option'); o.value = (p.brand ? p.brand + ' ' : '') + p.name; dl.appendChild(o);
+    });
+  }
+  function openDebtorDialog(id){
+    editingDebtorId = id || null;
+    var form = document.getElementById('debtor-form'); form.reset();
+    document.getElementById('debtor-form-error').classList.remove('show');
+    refreshDebtorProductOptions();
+    var totalInput = document.getElementById('f-debtor-total');
+    var instInput = document.getElementById('f-debtor-installments');
+    var instField = document.getElementById('debtor-installments-field');
+    if (id){
+      var d = Store.debts.find(function(x){ return x.id===id; });
+      if (!d) return;
+      document.getElementById('debtor-dialog-title').textContent = 'Editar deudor';
+      document.getElementById('debtor-form-submit').textContent = 'Guardar cambios';
+      document.getElementById('f-debtor-name').value = d.customerName || '';
+      document.getElementById('f-debtor-product').value = d.productName || '';
+      totalInput.value = d.totalPrice != null ? d.totalPrice : '';
+      instInput.value = (d.installments||[]).length || 1;
+      totalInput.disabled = true;
+      instInput.disabled = true;
+      instField.style.opacity = '.6';
+    } else {
+      document.getElementById('debtor-dialog-title').textContent = 'Nuevo deudor';
+      document.getElementById('debtor-form-submit').textContent = 'Guardar deudor';
+      instInput.value = 2;
+      totalInput.disabled = false;
+      instInput.disabled = false;
+      instField.style.opacity = '';
+    }
+    updateDebtorInstallmentsPreview();
+    openDialog('debtor-dialog');
+    setTimeout(function(){ document.getElementById('f-debtor-name').focus(); }, 50);
+  }
+  document.getElementById('btn-new-debtor').addEventListener('click', function(){ openDebtorDialog(null); });
+  document.getElementById('btn-empty-new-debtor').addEventListener('click', function(){ openDebtorDialog(null); });
+  document.getElementById('f-debtor-total').addEventListener('input', updateDebtorInstallmentsPreview);
+  document.getElementById('f-debtor-installments').addEventListener('input', updateDebtorInstallmentsPreview);
+
+  document.getElementById('debtor-form').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var name = document.getElementById('f-debtor-name').value.trim();
+    var product = document.getElementById('f-debtor-product').value.trim();
+    var total = Number(document.getElementById('f-debtor-total').value);
+    var n = Math.max(1, parseInt(document.getElementById('f-debtor-installments').value,10)||1);
+    var err = document.getElementById('debtor-form-error');
+    if (!name || isNaN(total) || total < 0){
+      err.textContent = 'Revisa el nombre del cliente y el precio total.'; err.classList.add('show'); return;
+    }
+    err.classList.remove('show');
+    var btn = document.getElementById('debtor-form-submit'); btn.disabled = true;
+    try{
+      if (editingDebtorId){
+        await Store.updateDebt(editingDebtorId, {customerName:name, productName:product});
+        toast('Deudor actualizado');
+      } else {
+        var installments = buildEvenInstallments(total, n);
+        await Store.addDebt({customerName:name, productName:product, totalPrice:total, installments:installments});
+        toast('Deudor agregado');
+      }
+      closeDialog('debtor-dialog');
     } catch(e){
       err.textContent = 'No se pudo guardar. Intenta de nuevo.'; err.classList.add('show');
     } finally { btn.disabled = false; }
