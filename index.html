@@ -261,14 +261,18 @@
   .checkbox-field input{width:16px; height:16px; accent-color:var(--accent); flex-shrink:0;}
 
   .dispatch-items{display:flex; flex-direction:column; gap:8px;}
-  .dispatch-item-row{display:grid; grid-template-columns:1fr 110px 32px; gap:8px; align-items:center;}
+  .dispatch-item{margin-bottom:4px;}
+  .dispatch-item-row{display:grid; grid-template-columns:1fr 60px 100px 32px; gap:8px; align-items:center;}
   .dispatch-item-row input{padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:13.5px;}
   .dispatch-item-remove{width:32px; height:32px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--danger); cursor:pointer; font-size:16px; line-height:1;}
   .dispatch-item-remove[disabled]{opacity:.35; cursor:not-allowed;}
+  .dispatch-item-hint{font-size:11px; color:var(--warn); margin-top:4px; display:none; padding-left:2px;}
+  .dispatch-item-hint.show{display:block;}
 
   .dispatch-item-list{display:flex; flex-direction:column; gap:4px; font-size:13px;}
-  .dispatch-item-list-row{display:flex; justify-content:space-between; gap:10px;}
+  .dispatch-item-list-row{display:flex; justify-content:space-between; gap:10px; align-items:center;}
   .dispatch-item-list-row .item-name{color:var(--text-muted);}
+  .buy-chip{font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; color:var(--warn); background:var(--warn-weak); border-radius:999px; padding:2px 7px; margin-left:6px; white-space:nowrap;}
 
   .status-pill{display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; cursor:pointer; border:none;}
   .status-pill.paid{background:var(--accent-weak); color:var(--accent-strong);}
@@ -1445,14 +1449,20 @@
       n + ' cuota' + (n===1?'':'s') + ' de ' + installments.map(function(i){ return money(i.amount); }).join(' + ');
   }
   var debtorProductPriceMap = {};
+  var debtorProductNamesLower = {};
   function refreshDebtorProductOptions(){
     var dl = document.getElementById('debtor-product-options'); dl.innerHTML = '';
     debtorProductPriceMap = {};
+    debtorProductNamesLower = {};
     Store.products.forEach(function(p){
       var label = (p.brand ? p.brand + ' ' : '') + p.name;
       var o = document.createElement('option'); o.value = label; dl.appendChild(o);
       debtorProductPriceMap[label] = Number(p.price)||0;
+      debtorProductNamesLower[label.toLowerCase()] = true;
     });
+  }
+  function isKnownCatalogItem(name){
+    return !!debtorProductNamesLower[String(name||'').trim().toLowerCase()];
   }
   document.getElementById('f-debtor-product').addEventListener('input', function(e){
     if (editingDebtorId) return;
@@ -1540,8 +1550,13 @@
     if (Store.dispatches.length === 0){ empty.style.display = ''; return; }
     empty.style.display = 'none';
 
+    var catalogNamesLower = {};
+    Store.products.forEach(function(p){
+      catalogNamesLower[((p.brand ? p.brand + ' ' : '') + p.name).trim().toLowerCase()] = true;
+    });
+
     list.forEach(function(x){
-      var total = (x.items||[]).reduce(function(a,it){ return a + (Number(it.price)||0); }, 0);
+      var total = (x.items||[]).reduce(function(a,it){ return a + (Number(it.price)||0) * (Number(it.qty)||1); }, 0);
       var card = document.createElement('div'); card.className = 'debtor-card';
 
       var head = document.createElement('div'); head.className = 'debtor-head';
@@ -1566,9 +1581,15 @@
 
       var itemList = document.createElement('div'); itemList.className = 'dispatch-item-list';
       (x.items||[]).forEach(function(it){
+        var qty = Number(it.qty)||1;
         var row = document.createElement('div'); row.className = 'dispatch-item-list-row';
-        var nm = document.createElement('span'); nm.className = 'item-name'; nm.textContent = it.name || '(sin nombre)';
-        var pr = document.createElement('span'); pr.className = 'num'; pr.textContent = money(it.price);
+        var nm = document.createElement('span'); nm.className = 'item-name';
+        nm.textContent = (it.name || '(sin nombre)') + (qty > 1 ? ' ×' + qty : '');
+        if (!catalogNamesLower[String(it.name||'').trim().toLowerCase()]){
+          var chip = document.createElement('span'); chip.className = 'buy-chip'; chip.textContent = 'Por comprar';
+          nm.appendChild(chip);
+        }
+        var pr = document.createElement('span'); pr.className = 'num'; pr.textContent = money((Number(it.price)||0) * qty);
         row.appendChild(nm); row.appendChild(pr);
         itemList.appendChild(row);
       });
@@ -1614,22 +1635,32 @@
 
   /* ============ dispatch dialog ============ */
   var editingDispatchId = null;
-  function addDispatchItemRow(name, price){
+  function addDispatchItemRow(name, price, qty){
     var container = document.getElementById('dispatch-items');
+    var wrap = document.createElement('div'); wrap.className = 'dispatch-item';
     var row = document.createElement('div'); row.className = 'dispatch-item-row';
     var nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.placeholder = 'Perfume'; nameInput.setAttribute('list','debtor-product-options'); nameInput.value = name||'';
-    var priceInput = document.createElement('input'); priceInput.type = 'number'; priceInput.min = '0'; priceInput.step = '1'; priceInput.placeholder = '0'; priceInput.value = price!=null?price:'';
+    var qtyInput = document.createElement('input'); qtyInput.type = 'number'; qtyInput.min = '1'; qtyInput.step = '1'; qtyInput.placeholder = 'Cant.'; qtyInput.title = 'Cantidad'; qtyInput.value = qty!=null?qty:1;
+    var priceInput = document.createElement('input'); priceInput.type = 'number'; priceInput.min = '0'; priceInput.step = '1'; priceInput.placeholder = 'Precio'; priceInput.title = 'Precio unitario'; priceInput.value = price!=null?price:'';
     var removeBtn = document.createElement('button'); removeBtn.type='button'; removeBtn.className = 'dispatch-item-remove'; removeBtn.textContent = '×'; removeBtn.setAttribute('aria-label','Quitar');
+    var hint = document.createElement('div'); hint.className = 'dispatch-item-hint'; hint.textContent = 'No está en tu catálogo todavía: quedará como pendiente de comprar.';
+    function refreshHint(){
+      var val = nameInput.value.trim();
+      hint.classList.toggle('show', !!val && !isKnownCatalogItem(val));
+    }
     nameInput.addEventListener('input', function(){
       var p = debtorProductPriceMap[nameInput.value];
       if (p !== undefined) priceInput.value = p;
+      refreshHint();
     });
     removeBtn.addEventListener('click', function(){
-      row.remove();
+      wrap.remove();
       updateDispatchRemoveButtonsState();
     });
-    row.appendChild(nameInput); row.appendChild(priceInput); row.appendChild(removeBtn);
-    container.appendChild(row);
+    row.appendChild(nameInput); row.appendChild(qtyInput); row.appendChild(priceInput); row.appendChild(removeBtn);
+    wrap.appendChild(row); wrap.appendChild(hint);
+    container.appendChild(wrap);
+    refreshHint();
     updateDispatchRemoveButtonsState();
   }
   function updateDispatchRemoveButtonsState(){
@@ -1644,8 +1675,9 @@
     rows.forEach(function(row){
       var inputs = row.querySelectorAll('input');
       var name = inputs[0].value.trim();
-      var price = Number(inputs[1].value);
-      if (name && !isNaN(price) && price >= 0) items.push({name:name, price:price});
+      var qty = Math.max(1, parseInt(inputs[1].value,10)||1);
+      var price = Number(inputs[2].value);
+      if (name && !isNaN(price) && price >= 0) items.push({name:name, qty:qty, price:price});
     });
     return items;
   }
@@ -1663,7 +1695,7 @@
       document.getElementById('f-dispatch-name').value = x.customerName || '';
       document.getElementById('f-dispatch-paid').checked = !!x.paid;
       if ((x.items||[]).length){
-        x.items.forEach(function(it){ addDispatchItemRow(it.name, it.price); });
+        x.items.forEach(function(it){ addDispatchItemRow(it.name, it.price, it.qty); });
       } else {
         addDispatchItemRow();
       }
