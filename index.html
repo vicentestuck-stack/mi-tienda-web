@@ -1338,12 +1338,24 @@
     document.getElementById('debtor-installments-preview').textContent =
       n + ' cuota' + (n===1?'':'s') + ' de ' + installments.map(function(i){ return money(i.amount); }).join(' + ');
   }
+  var debtorProductPriceMap = {};
   function refreshDebtorProductOptions(){
     var dl = document.getElementById('debtor-product-options'); dl.innerHTML = '';
+    debtorProductPriceMap = {};
     Store.products.forEach(function(p){
-      var o = document.createElement('option'); o.value = (p.brand ? p.brand + ' ' : '') + p.name; dl.appendChild(o);
+      var label = (p.brand ? p.brand + ' ' : '') + p.name;
+      var o = document.createElement('option'); o.value = label; dl.appendChild(o);
+      debtorProductPriceMap[label] = Number(p.price)||0;
     });
   }
+  document.getElementById('f-debtor-product').addEventListener('input', function(e){
+    if (editingDebtorId) return;
+    var price = debtorProductPriceMap[e.target.value];
+    if (price !== undefined){
+      document.getElementById('f-debtor-total').value = price;
+      updateDebtorInstallmentsPreview();
+    }
+  });
   function openDebtorDialog(id){
     editingDebtorId = id || null;
     var form = document.getElementById('debtor-form'); form.reset();
