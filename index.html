@@ -146,7 +146,18 @@
   .stat-sub{font-size:12px; color:var(--text-muted); margin-top:3px;}
 
   /* ---------- tabs ---------- */
-  .tabs{display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:18px;}
+  .tabs{display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:18px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tabs .tab{white-space:nowrap; flex-shrink:0;}
+  .purchase-summary{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
+  .purchase-summary .ps-box{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; font-size:12px; color:var(--text-muted); font-weight:600;}
+  .purchase-summary .ps-box b{display:block; font-family:var(--font-display); font-size:18px; color:var(--text); margin-top:2px;}
+  .purchase-summary .ps-box.pending b{color:var(--danger);}
+  .purchase-row{display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; border-top:1px dashed var(--border); padding-top:10px;}
+  .purchase-price{font-family:var(--font-display); font-weight:700; font-size:16px;}
+  .purchase-toggle{display:flex; align-items:center; gap:8px; cursor:pointer; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--warn-weak); color:var(--warn); border:none; font-family:inherit;}
+  .purchase-toggle.done{background:var(--accent-weak); color:var(--accent-strong);}
+  .debtor-card.bought{opacity:.7;}
   .tab{
     padding:9px 4px; margin-bottom:-1px; border:none; background:none; color:var(--text-muted);
     font-weight:600; font-size:14px; cursor:pointer; border-bottom:2px solid transparent; margin-right:18px;
@@ -402,6 +413,7 @@
     <button class="tab" data-tab="ventas">Ventas</button>
     <button class="tab" data-tab="deudores">Deudores</button>
     <button class="tab" data-tab="despachar">Despachar</button>
+    <button class="tab" data-tab="porcomprar">Por comprar</button>
   </nav>
 
   <section class="view" id="view-productos">
@@ -498,6 +510,34 @@
       <h3>Todavía no tienes despachos</h3>
       <p>Anota qué perfumes hay que entregar a cada cliente y si ya está cancelado.</p>
       <button class="btn btn-primary btn-sm" id="btn-empty-new-dispatch">Agregar despacho</button>
+    </div>
+  </section>
+
+  <section class="view" id="view-porcomprar">
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" id="purchase-search" placeholder="Buscar por perfume o comprador…">
+      </div>
+      <div class="filters">
+        <select id="purchase-filter" aria-label="Filtrar por estado">
+          <option value="pending">Pendientes</option>
+          <option value="bought">Comprados</option>
+          <option value="all">Todos</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="btn-new-purchase">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Agregar
+        </button>
+      </div>
+    </div>
+    <div class="purchase-summary" id="purchase-summary"></div>
+    <div id="purchases-grid" class="debtors-grid"></div>
+    <div class="empty-state" id="purchases-empty" style="display:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <h3>No hay productos por comprar</h3>
+      <p>Anota qué perfume tienes que comprar, su valor y para quién es.</p>
+      <button class="btn btn-primary btn-sm" id="btn-empty-new-purchase">Agregar producto por comprar</button>
     </div>
   </section>
 
@@ -765,6 +805,42 @@
   </form>
 </dialog>
 
+<!-- Purchase modal (create / edit) -->
+<dialog id="purchase-dialog">
+  <form id="purchase-form">
+    <div class="dialog-head">
+      <div>
+        <h2 id="purchase-dialog-title">Producto por comprar</h2>
+        <p>Qué perfume comprar, a qué valor y para quién.</p>
+      </div>
+      <button type="button" class="dialog-close" data-close-dialog="purchase-dialog" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label for="f-purchase-product">Perfume</label>
+        <input type="text" id="f-purchase-product" list="purchase-product-options" required placeholder="Ej: Good Girl" autocomplete="off">
+        <datalist id="purchase-product-options"></datalist>
+      </div>
+      <div class="field">
+        <label for="f-purchase-price">Valor</label>
+        <input type="number" id="f-purchase-price" min="0" step="1" required placeholder="0">
+      </div>
+      <div class="field">
+        <label for="f-purchase-customer">Nombre del comprador</label>
+        <input type="text" id="f-purchase-customer" list="purchase-customer-options" placeholder="Ej: Ana Pérez" autocomplete="off">
+        <datalist id="purchase-customer-options"></datalist>
+      </div>
+      <div class="field-error" id="purchase-form-error">Revisa el perfume y el valor.</div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-ghost" data-close-dialog="purchase-dialog">Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="purchase-form-submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Dispatch modal (create / edit) -->
 <dialog id="dispatch-dialog">
   <form id="dispatch-form">
@@ -872,6 +948,7 @@
     var sales = [];
     var debts = [];
     var dispatches = [];
+    var purchases = [];
     var listeners = [];
     var ready = false;
     var loadError = null;
@@ -894,12 +971,16 @@
       return { id:row.id, customerName:row.customer_name||'', items: Array.isArray(row.items)?row.items:[], paid: !!row.paid, createdAt: row.created_at };
     }
 
+    function mapPurchase(row){
+      return { id:row.id, productName:row.product_name||'', price:Number(row.price)||0, customerName:row.customer_name||'', bought:!!row.bought, createdAt:row.created_at };
+    }
     function fetchAll(){
       return Promise.all([
         sb.from('products').select('*').order('name'),
         sb.from('sales').select('*').order('created_at', {ascending:false}).limit(500),
         sb.from('debts').select('*').order('created_at', {ascending:false}),
-        sb.from('dispatches').select('*').order('created_at', {ascending:false})
+        sb.from('dispatches').select('*').order('created_at', {ascending:false}),
+        sb.from('purchases').select('*').order('created_at', {ascending:false})
       ]);
     }
     function isAuthError(r){
@@ -929,7 +1010,8 @@
       }
       if (rs.some(function(r){ return r && r.error; })){ loadError = 'net'; notify(); return; }
       loadError = null;
-      var pr = rs[0], sr = rs[1], dr = rs[2], xr = rs[3];
+      var pr = rs[0], sr = rs[1], dr = rs[2], xr = rs[3], ur = rs[4];
+      purchases = (ur.data||[]).map(mapPurchase);
       products = (pr.data||[]).map(mapProduct);
       sales = (sr.data||[]).map(mapSale);
       debts = (dr.data||[]).map(mapDebt);
@@ -944,11 +1026,12 @@
         .on('postgres_changes', {event:'*', schema:'public', table:'sales'}, function(){ loadAll(); })
         .on('postgres_changes', {event:'*', schema:'public', table:'debts'}, function(){ loadAll(); })
         .on('postgres_changes', {event:'*', schema:'public', table:'dispatches'}, function(){ loadAll(); })
+        .on('postgres_changes', {event:'*', schema:'public', table:'purchases'}, function(){ loadAll(); })
         .subscribe();
     }
     function unsubscribeRealtime(){
       if (channel){ sb.removeChannel(channel); channel = null; }
-      products = []; sales = []; debts = []; dispatches = []; ready = false;
+      products = []; sales = []; debts = []; dispatches = []; purchases = []; ready = false;
     }
 
     async function addProduct(data){
@@ -1057,6 +1140,23 @@
       var res = await sb.from('dispatches').update(patch).eq('id', id);
       if (res.error) throw res.error;
     }
+    async function addPurchase(data){
+      var res = await sb.from('purchases').insert({ product_name: up(data.productName), price: data.price, customer_name: up(data.customerName)||null, bought: false });
+      if (res.error) throw res.error;
+    }
+    async function updatePurchase(id, data){
+      var patch = {};
+      if (data.productName!==undefined) patch.product_name = up(data.productName);
+      if (data.price!==undefined) patch.price = data.price;
+      if (data.customerName!==undefined) patch.customer_name = up(data.customerName)||null;
+      if (data.bought!==undefined) patch.bought = !!data.bought;
+      var res = await sb.from('purchases').update(patch).eq('id', id);
+      if (res.error) throw res.error;
+    }
+    async function deletePurchase(id){
+      var res = await sb.from('purchases').delete().eq('id', id);
+      if (res.error) throw res.error;
+    }
     async function deleteDispatch(id){
       var res = await sb.from('dispatches').delete().eq('id', id);
       if (res.error) throw res.error;
@@ -1068,12 +1168,14 @@
       editSale:editSale, voidSale:voidSale,
       addDebt:addDebt, updateDebt:updateDebt, deleteDebt:deleteDebt, toggleInstallment:toggleInstallment,
       addDispatch:addDispatch, updateDispatch:updateDispatch, deleteDispatch:deleteDispatch,
+      addPurchase:addPurchase, updatePurchase:updatePurchase, deletePurchase:deletePurchase,
+      get purchases(){ return purchases; },
       get products(){ return products; }, get sales(){ return sales; }, get debts(){ return debts; }, get dispatches(){ return dispatches; }, get ready(){ return ready; }, get loadError(){ return loadError; }
     };
   })();
 
   /* ============ app state ============ */
-  var state = { productSearch:'', salesSearch:'', debtorSearch:'', dispatchSearch:'', activeTab:'productos', brandFilter:'', productSort:'brand' };
+  var state = { productSearch:'', salesSearch:'', debtorSearch:'', dispatchSearch:'', purchaseSearch:'', purchaseFilter:'pending', activeTab:'productos', brandFilter:'', productSort:'brand' };
 
   /* ============ dialog helpers ============ */
   function openDialog(id){ document.getElementById(id).showModal(); }
@@ -1086,7 +1188,7 @@
   });
 
   /* ============ tabs ============ */
-  var VALID_TABS = ['productos','ventas','deudores','despachar'];
+  var VALID_TABS = ['productos','ventas','deudores','despachar','porcomprar'];
   function applyTabFromHash(){
     var h = (location.hash || '').replace('#','');
     state.activeTab = VALID_TABS.indexOf(h) !== -1 ? h : 'productos';
@@ -1095,6 +1197,8 @@
     document.getElementById('view-ventas').classList.toggle('active', state.activeTab === 'ventas');
     document.getElementById('view-deudores').classList.toggle('active', state.activeTab === 'deudores');
     document.getElementById('view-despachar').classList.toggle('active', state.activeTab === 'despachar');
+    document.getElementById('view-porcomprar').classList.toggle('active', state.activeTab === 'porcomprar');
+    var activeTabEl = document.querySelector('.tab.active'); if (activeTabEl && activeTabEl.scrollIntoView) try{ activeTabEl.scrollIntoView({block:'nearest', inline:'nearest'}); }catch(e){}
   }
   document.querySelectorAll('.tab').forEach(function(t){
     t.addEventListener('click', function(){ location.hash = t.getAttribute('data-tab'); });
@@ -1122,7 +1226,7 @@
     document.getElementById('stat-lowstock').textContent = num(lowStock.length);
     document.getElementById('stat-lowstock-sub').textContent = lowStock.length>0 ? 'revisa su reposición' : 'todo en buen nivel';
 
-    renderProducts(); renderSales(); renderDebtors(); renderDispatches(); renderSyncPill();
+    renderProducts(); renderSales(); renderDebtors(); renderDispatches(); renderPurchases(); renderSyncPill();
   }
   function renderSyncPill(){
     var dot = document.getElementById('sync-dot'), label = document.getElementById('sync-label');
@@ -1572,6 +1676,149 @@
     } catch(e){
       err.textContent = 'No se pudo guardar. Intenta de nuevo.'; err.classList.add('show');
     } finally { btn.disabled = false; }
+  });
+
+  /* ============ por comprar ============ */
+  function renderPurchases(){
+    var grid = document.getElementById('purchases-grid');
+    var empty = document.getElementById('purchases-empty');
+    var summary = document.getElementById('purchase-summary');
+    var all = Store.purchases;
+    var pend = all.filter(function(x){ return !x.bought; });
+    var pendTotal = pend.reduce(function(a,x){ return a + (Number(x.price)||0); }, 0);
+    summary.innerHTML = '';
+    if (all.length){
+      [['pending','Por comprar', pend.length + (pend.length===1?' producto':' productos')], ['pending','Valor pendiente', money(pendTotal)], ['','Comprados', String(all.length - pend.length)]].forEach(function(b){
+        var box = document.createElement('div'); box.className = 'ps-box ' + b[0];
+        box.appendChild(document.createTextNode(b[1]));
+        var v = document.createElement('b'); v.textContent = b[2]; box.appendChild(v);
+        summary.appendChild(box);
+      });
+    }
+    var q = state.purchaseSearch.trim().toLowerCase();
+    var list = all.filter(function(x){
+      if (state.purchaseFilter === 'pending' && x.bought) return false;
+      if (state.purchaseFilter === 'bought' && !x.bought) return false;
+      if (!q) return true;
+      return (x.productName||'').toLowerCase().indexOf(q)!==-1 || (x.customerName||'').toLowerCase().indexOf(q)!==-1;
+    }).slice().sort(function(a,b){ return (a.bought - b.bought) || String(b.createdAt).localeCompare(String(a.createdAt)); });
+    grid.innerHTML = '';
+    if (all.length === 0){ empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    if (list.length === 0){
+      var none = document.createElement('div'); none.className = 'field-hint'; none.style.padding = '18px 4px';
+      none.textContent = state.purchaseFilter === 'pending' ? 'No te queda nada pendiente por comprar.' : 'No hay productos con ese filtro.';
+      grid.appendChild(none); return;
+    }
+    list.forEach(function(x){
+      var card = document.createElement('div'); card.className = 'debtor-card' + (x.bought ? ' bought' : '');
+      var head = document.createElement('div'); head.className = 'debtor-head';
+      var nameWrap = document.createElement('div');
+      var nameEl = document.createElement('div'); nameEl.className = 'debtor-name'; nameEl.textContent = x.productName || '(sin nombre)';
+      var subEl = document.createElement('div'); subEl.className = 'debtor-sub'; subEl.textContent = 'Comprador: ' + (x.customerName || '—');
+      nameWrap.appendChild(nameEl); nameWrap.appendChild(subEl); head.appendChild(nameWrap);
+      var actions = document.createElement('div'); actions.className = 'debtor-actions';
+      var btnEdit = document.createElement('button'); btnEdit.className = 'btn btn-sm btn-ghost'; btnEdit.setAttribute('aria-label','Editar');
+      btnEdit.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+      btnEdit.addEventListener('click', function(){ openPurchaseDialog(x.id); });
+      actions.appendChild(btnEdit);
+      var delHolder = document.createElement('div'); renderDeletePurchaseControl(delHolder, x); actions.appendChild(delHolder);
+      head.appendChild(actions); card.appendChild(head);
+      var row = document.createElement('div'); row.className = 'purchase-row';
+      var price = document.createElement('span'); price.className = 'purchase-price'; price.textContent = money(x.price);
+      var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'purchase-toggle' + (x.bought ? ' done' : '');
+      toggle.textContent = x.bought ? '✓ Comprado' : 'Pendiente · marcar comprado';
+      toggle.addEventListener('click', async function(){
+        toggle.disabled = true;
+        try{ await Store.updatePurchase(x.id, {bought: !x.bought}); toast(x.bought ? 'Marcado como pendiente' : 'Marcado como comprado'); }
+        catch(e){ toast('No se pudo guardar. Intenta de nuevo.'); }
+        finally{ toggle.disabled = false; }
+      });
+      row.appendChild(price); row.appendChild(toggle); card.appendChild(row);
+      grid.appendChild(card);
+    });
+  }
+  function renderDeletePurchaseControl(holder, item){
+    holder.innerHTML = '';
+    var btn = document.createElement('button'); btn.className = 'btn btn-sm btn-danger-ghost'; btn.setAttribute('aria-label','Eliminar');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/></svg>';
+    btn.addEventListener('click', function(){
+      holder.innerHTML = '';
+      var wrap = document.createElement('div'); wrap.className = 'inline-confirm';
+      var label = document.createElement('span'); label.textContent = '¿Eliminar?'; label.style.color='var(--text-muted)';
+      var yes = document.createElement('button'); yes.className='btn btn-sm btn-danger-ghost'; yes.textContent='Sí';
+      var no = document.createElement('button'); no.className='btn btn-sm btn-ghost'; no.textContent='No';
+      yes.addEventListener('click', async function(){ await Store.deletePurchase(item.id); toast('Eliminado de por comprar'); });
+      no.addEventListener('click', function(){ renderDeletePurchaseControl(holder, item); });
+      wrap.appendChild(label); wrap.appendChild(yes); wrap.appendChild(no);
+      holder.appendChild(wrap);
+      setTimeout(function(){ if (holder.contains(wrap)) renderDeletePurchaseControl(holder, item); }, 5000);
+    });
+    holder.appendChild(btn);
+  }
+  document.getElementById('purchase-search').addEventListener('input', function(e){ state.purchaseSearch = e.target.value; renderPurchases(); });
+  document.getElementById('purchase-filter').addEventListener('change', function(e){ state.purchaseFilter = e.target.value; renderPurchases(); });
+
+  var editingPurchaseId = null;
+  var purchasePriceMap = {};
+  function refreshPurchaseOptions(){
+    var dl = document.getElementById('purchase-product-options'); dl.innerHTML = '';
+    purchasePriceMap = {};
+    Store.products.forEach(function(p){
+      var label = (p.brand ? p.brand + ' ' : '') + p.name;
+      var o = document.createElement('option'); o.value = label; dl.appendChild(o);
+      purchasePriceMap[label] = Number(p.price)||0;
+    });
+    var names = {};
+    Store.debts.forEach(function(d){ if (d.customerName) names[d.customerName] = 1; });
+    Store.dispatches.forEach(function(d){ if (d.customerName) names[d.customerName] = 1; });
+    Store.purchases.forEach(function(d){ if (d.customerName) names[d.customerName] = 1; });
+    var cl = document.getElementById('purchase-customer-options'); cl.innerHTML = '';
+    Object.keys(names).sort().forEach(function(n){ var o = document.createElement('option'); o.value = n; cl.appendChild(o); });
+  }
+  document.getElementById('f-purchase-product').addEventListener('input', function(e){
+    var price = purchasePriceMap[String(e.target.value).toUpperCase()];
+    if (price === undefined) price = purchasePriceMap[e.target.value];
+    if (price !== undefined && !editingPurchaseId) document.getElementById('f-purchase-price').value = price;
+  });
+  function openPurchaseDialog(id){
+    editingPurchaseId = id || null;
+    document.getElementById('purchase-form').reset();
+    document.getElementById('purchase-form-error').classList.remove('show');
+    refreshPurchaseOptions();
+    if (id){
+      var x = Store.purchases.find(function(p){ return p.id===id; });
+      if (!x) return;
+      document.getElementById('purchase-dialog-title').textContent = 'Editar producto por comprar';
+      document.getElementById('purchase-form-submit').textContent = 'Guardar cambios';
+      document.getElementById('f-purchase-product').value = x.productName;
+      document.getElementById('f-purchase-price').value = x.price;
+      document.getElementById('f-purchase-customer').value = x.customerName;
+    } else {
+      document.getElementById('purchase-dialog-title').textContent = 'Producto por comprar';
+      document.getElementById('purchase-form-submit').textContent = 'Guardar';
+    }
+    openDialog('purchase-dialog');
+    setTimeout(function(){ document.getElementById('f-purchase-product').focus(); }, 50);
+  }
+  document.getElementById('btn-new-purchase').addEventListener('click', function(){ openPurchaseDialog(null); });
+  document.getElementById('btn-empty-new-purchase').addEventListener('click', function(){ openPurchaseDialog(null); });
+  document.getElementById('purchase-form').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var product = up(document.getElementById('f-purchase-product').value);
+    var priceVal = document.getElementById('f-purchase-price').value;
+    var price = priceVal === '' ? NaN : Number(priceVal);
+    var customer = up(document.getElementById('f-purchase-customer').value);
+    var err = document.getElementById('purchase-form-error');
+    if (!product || isNaN(price) || price < 0){ err.textContent = 'Revisa el perfume y el valor.'; err.classList.add('show'); return; }
+    err.classList.remove('show');
+    var btn = document.getElementById('purchase-form-submit'); btn.disabled = true;
+    try{
+      if (editingPurchaseId){ await Store.updatePurchase(editingPurchaseId, {productName:product, price:price, customerName:customer}); toast('Actualizado'); }
+      else { await Store.addPurchase({productName:product, price:price, customerName:customer}); toast('Agregado a por comprar'); }
+      closeDialog('purchase-dialog');
+    } catch(e2){ err.textContent = 'No se pudo guardar. Intenta de nuevo.'; err.classList.add('show'); }
+    finally { btn.disabled = false; }
   });
 
   /* ============ render: dispatches ============ */
