@@ -116,6 +116,8 @@
   }
   .sync-dot{width:7px;height:7px;border-radius:50%; background:var(--accent); flex-shrink:0;}
   .sync-dot.local{background:var(--warn);}
+  .sync-dot.error{background:var(--danger);}
+  .sync-pill.clickable{cursor:pointer;}
   .btn{
     border:1px solid var(--border); background:var(--surface); color:var(--text);
     padding:9px 14px; border-radius:9px; font-size:13.5px; font-weight:600; cursor:pointer;
@@ -872,6 +874,8 @@
     var dispatches = [];
     var listeners = [];
     var ready = false;
+    var loadError = null;
+    var loading = null;
     var channel = null;
 
     function notify(){ ready = true; listeners.forEach(function(fn){ fn(); }); }
@@ -890,11 +894,42 @@
       return { id:row.id, customerName:row.customer_name||'', items: Array.isArray(row.items)?row.items:[], paid: !!row.paid, createdAt: row.created_at };
     }
 
-    async function loadAll(){
-      var pr = await sb.from('products').select('*').order('name');
-      var sr = await sb.from('sales').select('*').order('created_at', {ascending:false}).limit(500);
-      var dr = await sb.from('debts').select('*').order('created_at', {ascending:false});
-      var xr = await sb.from('dispatches').select('*').order('created_at', {ascending:false});
+    function fetchAll(){
+      return Promise.all([
+        sb.from('products').select('*').order('name'),
+        sb.from('sales').select('*').order('created_at', {ascending:false}).limit(500),
+        sb.from('debts').select('*').order('created_at', {ascending:false}),
+        sb.from('dispatches').select('*').order('created_at', {ascending:false})
+      ]);
+    }
+    function isAuthError(r){
+      if (!r || !r.error) return false;
+      var msg = (r.error.message || '') + ' ' + (r.error.code || '');
+      return r.status === 401 || r.status === 403 || /jwt|token|PGRST30/i.test(msg);
+    }
+    // Carga todo. Si la sesión venció, la renueva y reintenta.
+    // Si algo falla, NO borra lo que ya se ve en pantalla.
+    function loadAll(){
+      if (loading) return loading;
+      loading = doLoadAll().finally(function(){ loading = null; });
+      return loading;
+    }
+    async function doLoadAll(){
+      var rs;
+      try { rs = await fetchAll(); } catch(e){ loadError = 'net'; notify(); return; }
+      if (rs.some(isAuthError)){
+        var ref = null;
+        try { ref = await sb.auth.refreshSession(); } catch(e){ ref = {error:e}; }
+        if (!ref || ref.error || !ref.data || !ref.data.session){
+          loadError = 'auth'; notify();
+          try { await sb.auth.signOut({scope:'local'}); } catch(e){}
+          return;
+        }
+        try { rs = await fetchAll(); } catch(e){ loadError = 'net'; notify(); return; }
+      }
+      if (rs.some(function(r){ return r && r.error; })){ loadError = 'net'; notify(); return; }
+      loadError = null;
+      var pr = rs[0], sr = rs[1], dr = rs[2], xr = rs[3];
       products = (pr.data||[]).map(mapProduct);
       sales = (sr.data||[]).map(mapSale);
       debts = (dr.data||[]).map(mapDebt);
@@ -1033,7 +1068,7 @@
       editSale:editSale, voidSale:voidSale,
       addDebt:addDebt, updateDebt:updateDebt, deleteDebt:deleteDebt, toggleInstallment:toggleInstallment,
       addDispatch:addDispatch, updateDispatch:updateDispatch, deleteDispatch:deleteDispatch,
-      get products(){ return products; }, get sales(){ return sales; }, get debts(){ return debts; }, get dispatches(){ return dispatches; }, get ready(){ return ready; }
+      get products(){ return products; }, get sales(){ return sales; }, get debts(){ return debts; }, get dispatches(){ return dispatches; }, get ready(){ return ready; }, get loadError(){ return loadError; }
     };
   })();
 
@@ -1091,7 +1126,10 @@
   }
   function renderSyncPill(){
     var dot = document.getElementById('sync-dot'), label = document.getElementById('sync-label');
+    var pill = document.getElementById('sync-pill');
+    pill.classList.toggle('clickable', !!Store.loadError);
     if (!Store.ready){ dot.className = 'sync-dot local'; label.textContent = 'Cargando…'; }
+    else if (Store.loadError){ dot.className = 'sync-dot error'; label.textContent = 'Sin conexión · tocar para reintentar'; }
     else { dot.className = 'sync-dot'; label.textContent = 'Sincronizado'; }
   }
 
@@ -2290,6 +2328,16 @@
     }
   });
   Auth.init();
+
+  // Al volver a la app (teléfono desbloqueado, pestaña reactivada) renueva la sesión y recarga.
+  function refreshOnReturn(){
+    if (document.visibilityState !== 'visible' || !Auth.user) return;
+    try { sb.auth.startAutoRefresh(); } catch(e){}
+    Store.loadAll();
+  }
+  document.addEventListener('visibilitychange', refreshOnReturn);
+  window.addEventListener('online', refreshOnReturn);
+  document.getElementById('sync-pill').addEventListener('click', function(){ if (Store.loadError) Store.loadAll(); });
 
   if ('serviceWorker' in navigator){
     window.addEventListener('load', function(){
