@@ -158,6 +158,22 @@
   .purchase-toggle{display:flex; align-items:center; gap:8px; cursor:pointer; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--warn-weak); color:var(--warn); border:none; font-family:inherit;}
   .purchase-toggle.done{background:var(--accent-weak); color:var(--accent-strong);}
   .debtor-card.bought{opacity:.7;}
+  .view-toggle{display:inline-flex; border:1px solid var(--border); border-radius:9px; overflow:hidden; background:var(--surface);}
+  .view-toggle button{border:none; background:none; padding:7px 10px; cursor:pointer; color:var(--text-muted); display:flex; align-items:center;}
+  .view-toggle button.active{background:var(--accent-weak); color:var(--accent-strong);}
+  .stock-tag{display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.04em; padding:2px 7px; border-radius:999px; background:var(--warn-weak); color:var(--warn); margin-left:6px; vertical-align:middle;}
+  .plist{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden;}
+  .plist-row{display:grid; grid-template-columns:28px 1fr auto auto; gap:10px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--border);}
+  .plist-row:last-child{border-bottom:none;}
+  .plist-row.bought .plist-name{text-decoration:line-through; color:var(--text-muted);}
+  .plist-check{width:22px; height:22px; border-radius:6px; border:2px solid var(--border); background:var(--surface); cursor:pointer; display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; padding:0;}
+  .plist-check.done{background:var(--accent); border-color:var(--accent);}
+  .plist-name{font-weight:600; font-size:13.5px; line-height:1.3;}
+  .plist-sub{font-size:11.5px; color:var(--text-muted); margin-top:2px;}
+  .plist-price{font-family:var(--font-display); font-weight:700; font-size:14px; white-space:nowrap;}
+  .plist-actions{display:flex; gap:2px;}
+  .plist-actions .btn{padding:5px 7px;}
+  .plist-total{display:flex; justify-content:space-between; padding:10px 14px; font-size:13px; font-weight:700; background:var(--surface-alt);}
   .tab{
     padding:9px 4px; margin-bottom:-1px; border:none; background:none; color:var(--text-muted);
     font-weight:600; font-size:14px; cursor:pointer; border-bottom:2px solid transparent; margin-right:18px;
@@ -525,6 +541,10 @@
           <option value="bought">Comprados</option>
           <option value="all">Todos</option>
         </select>
+        <div class="view-toggle" role="group" aria-label="Vista">
+          <button type="button" id="purchase-view-cards" aria-label="Vista tarjetas" title="Tarjetas"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+          <button type="button" id="purchase-view-list" aria-label="Vista lista" title="Lista"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></button>
+        </div>
         <button class="btn btn-primary btn-sm" id="btn-new-purchase">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           Agregar
@@ -972,7 +992,7 @@
     }
 
     function mapPurchase(row){
-      return { id:row.id, productName:row.product_name||'', price:Number(row.price)||0, customerName:row.customer_name||'', bought:!!row.bought, createdAt:row.created_at };
+      return { id:row.id, productName:row.product_name||'', price:Number(row.price)||0, customerName:row.customer_name||'', bought:!!row.bought, source:row.source||'manual', productId:row.product_id||null, createdAt:row.created_at };
     }
     function fetchAll(){
       return Promise.all([
@@ -1175,7 +1195,7 @@
   })();
 
   /* ============ app state ============ */
-  var state = { productSearch:'', salesSearch:'', debtorSearch:'', dispatchSearch:'', purchaseSearch:'', purchaseFilter:'pending', activeTab:'productos', brandFilter:'', productSort:'brand' };
+  var state = { productSearch:'', salesSearch:'', debtorSearch:'', dispatchSearch:'', purchaseSearch:'', purchaseFilter:'pending', purchaseView:(function(){ try{ return localStorage.getItem('purchaseView')||'cards'; }catch(e){ return 'cards'; } })(), activeTab:'productos', brandFilter:'', productSort:'brand' };
 
   /* ============ dialog helpers ============ */
   function openDialog(id){ document.getElementById(id).showModal(); }
@@ -1703,8 +1723,12 @@
       return (x.productName||'').toLowerCase().indexOf(q)!==-1 || (x.customerName||'').toLowerCase().indexOf(q)!==-1;
     }).slice().sort(function(a,b){ return (a.bought - b.bought) || String(b.createdAt).localeCompare(String(a.createdAt)); });
     grid.innerHTML = '';
+    document.getElementById('purchase-view-cards').classList.toggle('active', state.purchaseView !== 'list');
+    document.getElementById('purchase-view-list').classList.toggle('active', state.purchaseView === 'list');
+    grid.className = state.purchaseView === 'list' ? '' : 'debtors-grid';
     if (all.length === 0){ empty.style.display = ''; return; }
     empty.style.display = 'none';
+    if (list.length && state.purchaseView === 'list'){ renderPurchaseList(grid, list); return; }
     if (list.length === 0){
       var none = document.createElement('div'); none.className = 'field-hint'; none.style.padding = '18px 4px';
       none.textContent = state.purchaseFilter === 'pending' ? 'No te queda nada pendiente por comprar.' : 'No hay productos con ese filtro.';
@@ -1715,7 +1739,8 @@
       var head = document.createElement('div'); head.className = 'debtor-head';
       var nameWrap = document.createElement('div');
       var nameEl = document.createElement('div'); nameEl.className = 'debtor-name'; nameEl.textContent = x.productName || '(sin nombre)';
-      var subEl = document.createElement('div'); subEl.className = 'debtor-sub'; subEl.textContent = 'Comprador: ' + (x.customerName || '—');
+      var subEl = document.createElement('div'); subEl.className = 'debtor-sub'; subEl.textContent = purchaseWho(x);
+      if (x.source === 'stock'){ var tag = document.createElement('span'); tag.className = 'stock-tag'; tag.textContent = 'Sin stock'; nameEl.appendChild(tag); }
       nameWrap.appendChild(nameEl); nameWrap.appendChild(subEl); head.appendChild(nameWrap);
       var actions = document.createElement('div'); actions.className = 'debtor-actions';
       var btnEdit = document.createElement('button'); btnEdit.className = 'btn btn-sm btn-ghost'; btnEdit.setAttribute('aria-label','Editar');
@@ -1728,16 +1753,58 @@
       var price = document.createElement('span'); price.className = 'purchase-price'; price.textContent = money(x.price);
       var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'purchase-toggle' + (x.bought ? ' done' : '');
       toggle.textContent = x.bought ? '✓ Comprado' : 'Pendiente · marcar comprado';
-      toggle.addEventListener('click', async function(){
-        toggle.disabled = true;
-        try{ await Store.updatePurchase(x.id, {bought: !x.bought}); toast(x.bought ? 'Marcado como pendiente' : 'Marcado como comprado'); }
-        catch(e){ toast('No se pudo guardar. Intenta de nuevo.'); }
-        finally{ toggle.disabled = false; }
-      });
+      toggle.addEventListener('click', function(){ togglePurchase(x, toggle); });
       row.appendChild(price); row.appendChild(toggle); card.appendChild(row);
       grid.appendChild(card);
     });
   }
+  function purchaseWho(x){
+    if (x.customerName) return 'Comprador: ' + x.customerName;
+    return x.source === 'stock' ? 'Reposición de stock (se agotó)' : 'Comprador: —';
+  }
+  async function togglePurchase(x, el){
+    if (el) el.disabled = true;
+    try{ await Store.updatePurchase(x.id, {bought: !x.bought}); toast(x.bought ? 'Marcado como pendiente' : 'Marcado como comprado'); }
+    catch(e){ toast('No se pudo guardar. Intenta de nuevo.'); }
+    finally{ if (el) el.disabled = false; }
+  }
+  function renderPurchaseList(grid, list){
+    var box = document.createElement('div'); box.className = 'plist';
+    list.forEach(function(x){
+      var row = document.createElement('div'); row.className = 'plist-row' + (x.bought ? ' bought' : '');
+      var chk = document.createElement('button'); chk.type = 'button'; chk.className = 'plist-check' + (x.bought ? ' done' : '');
+      chk.setAttribute('aria-label', x.bought ? 'Marcar como pendiente' : 'Marcar como comprado'); chk.textContent = x.bought ? '✓' : '';
+      chk.addEventListener('click', function(){ togglePurchase(x, chk); });
+      var info = document.createElement('div');
+      var nm = document.createElement('div'); nm.className = 'plist-name'; nm.textContent = x.productName || '(sin nombre)';
+      if (x.source === 'stock'){ var tag = document.createElement('span'); tag.className = 'stock-tag'; tag.textContent = 'Sin stock'; nm.appendChild(tag); }
+      var sub = document.createElement('div'); sub.className = 'plist-sub'; sub.textContent = purchaseWho(x).replace('Comprador: ', '');
+      info.appendChild(nm); info.appendChild(sub);
+      var pr = document.createElement('div'); pr.className = 'plist-price'; pr.textContent = money(x.price);
+      var acts = document.createElement('div'); acts.className = 'plist-actions';
+      var be = document.createElement('button'); be.className = 'btn btn-sm btn-ghost'; be.setAttribute('aria-label','Editar');
+      be.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+      be.addEventListener('click', function(){ openPurchaseDialog(x.id); });
+      acts.appendChild(be);
+      var dh = document.createElement('div'); renderDeletePurchaseControl(dh, x); acts.appendChild(dh);
+      row.appendChild(chk); row.appendChild(info); row.appendChild(pr); row.appendChild(acts);
+      box.appendChild(row);
+    });
+    var tot = list.reduce(function(a,x){ return a + (x.bought ? 0 : (Number(x.price)||0)); }, 0);
+    var foot = document.createElement('div'); foot.className = 'plist-total';
+    var l1 = document.createElement('span'); l1.textContent = 'Total pendiente en esta lista';
+    var l2 = document.createElement('span'); l2.textContent = money(tot);
+    foot.appendChild(l1); foot.appendChild(l2); box.appendChild(foot);
+    grid.appendChild(box);
+  }
+  function setPurchaseView(v){
+    state.purchaseView = v;
+    try{ localStorage.setItem('purchaseView', v); }catch(e){}
+    renderPurchases();
+  }
+  document.getElementById('purchase-view-cards').addEventListener('click', function(){ setPurchaseView('cards'); });
+  document.getElementById('purchase-view-list').addEventListener('click', function(){ setPurchaseView('list'); });
+
   function renderDeletePurchaseControl(holder, item){
     holder.innerHTML = '';
     var btn = document.createElement('button'); btn.className = 'btn btn-sm btn-danger-ghost'; btn.setAttribute('aria-label','Eliminar');
