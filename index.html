@@ -515,6 +515,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         <input type="text" id="dispatch-search" placeholder="Buscar por cliente o perfume…">
       </div>
+      <div class="view-toggle" role="group" aria-label="Vista">
+        <button type="button" id="dispatch-view-cards" aria-label="Vista tarjetas" title="Tarjetas"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+        <button type="button" id="dispatch-view-list" aria-label="Vista lista" title="Lista"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></button>
+      </div>
       <button class="btn btn-primary btn-sm" id="btn-new-dispatch">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         Nuevo despacho
@@ -1195,7 +1199,7 @@
   })();
 
   /* ============ app state ============ */
-  var state = { productSearch:'', salesSearch:'', debtorSearch:'', dispatchSearch:'', purchaseSearch:'', purchaseFilter:'pending', purchaseView:(function(){ try{ return localStorage.getItem('purchaseView')||'cards'; }catch(e){ return 'cards'; } })(), activeTab:'productos', brandFilter:'', productSort:'brand' };
+  var state = { productSearch:'', salesSearch:'', debtorSearch:'', dispatchSearch:'', dispatchView:(function(){ try{ return localStorage.getItem('dispatchView')||'cards'; }catch(e){ return 'cards'; } })(), purchaseSearch:'', purchaseFilter:'pending', purchaseView:(function(){ try{ return localStorage.getItem('purchaseView')||'cards'; }catch(e){ return 'cards'; } })(), activeTab:'productos', brandFilter:'', productSort:'brand' };
 
   /* ============ dialog helpers ============ */
   function openDialog(id){ document.getElementById(id).showModal(); }
@@ -1265,6 +1269,16 @@
     return 'ok';
   }
 
+  function productUnpaidDebt(p){
+    var full = ((p.brand ? p.brand + ' ' : '') + p.name).trim().toLowerCase();
+    var bare = (p.name||'').trim().toLowerCase();
+    return Store.debts.find(function(d){
+      var pname = (d.productName||'').trim().toLowerCase();
+      if (!pname) return false;
+      if (pname !== full && pname !== bare) return false;
+      return debtInstallmentStats(d).balance > 0;
+    });
+  }
   function renderProducts(){
     var tbody = document.getElementById('products-tbody');
     var empty = document.getElementById('products-empty');
@@ -1301,6 +1315,11 @@
       var nameEl = document.createElement('div'); nameEl.className = 'cell-name'; nameEl.textContent = p.name || '(sin nombre)';
       nameWrap.appendChild(nameEl);
       if (p.sku){ var skuEl = document.createElement('div'); skuEl.className = 'cell-sku'; skuEl.textContent = p.sku; nameWrap.appendChild(skuEl); }
+      if (productUnpaidDebt(p)){
+        var soldPill = document.createElement('span'); soldPill.className = 'status-pill pending'; soldPill.style.marginTop = '4px'; soldPill.style.cursor = 'default';
+        soldPill.textContent = 'Vendido · por cancelar';
+        nameWrap.appendChild(soldPill);
+      }
       tdName.appendChild(nameWrap);
 
       var tdPrice = document.createElement('td'); tdPrice.setAttribute('data-label','Precio'); tdPrice.className='num-cell'; tdPrice.textContent = money(p.price);
@@ -1899,8 +1918,12 @@
       return (x.items||[]).some(function(it){ return (it.name||'').toLowerCase().indexOf(q)!==-1; });
     });
     grid.innerHTML = '';
+    document.getElementById('dispatch-view-cards').classList.toggle('active', state.dispatchView !== 'list');
+    document.getElementById('dispatch-view-list').classList.toggle('active', state.dispatchView === 'list');
+    grid.className = state.dispatchView === 'list' ? '' : 'debtors-grid';
     if (Store.dispatches.length === 0){ empty.style.display = ''; return; }
     empty.style.display = 'none';
+    if (list.length && state.dispatchView === 'list'){ renderDispatchList(grid, list); return; }
 
     var catalogNamesLower = {};
     Store.products.forEach(function(p){
@@ -1963,6 +1986,61 @@
       grid.appendChild(card);
     });
   }
+
+  function renderDispatchList(grid, list){
+    var catalogNamesLower = {};
+    Store.products.forEach(function(p){
+      catalogNamesLower[((p.brand ? p.brand + ' ' : '') + p.name).trim().toLowerCase()] = true;
+    });
+    var box = document.createElement('div'); box.className = 'plist';
+    list.forEach(function(x){
+      var total = (x.items||[]).reduce(function(a,it){ return a + (Number(it.price)||0) * (Number(it.qty)||1); }, 0);
+      var hasToBuy = (x.items||[]).some(function(it){ return !catalogNamesLower[String(it.name||'').trim().toLowerCase()]; });
+      var row = document.createElement('div'); row.className = 'plist-row' + (x.paid ? ' bought' : '');
+      var chk = document.createElement('button'); chk.type = 'button'; chk.className = 'plist-check' + (x.paid ? ' done' : '');
+      chk.setAttribute('aria-label', x.paid ? 'Marcar como por cancelar' : 'Marcar como cancelado');
+      chk.title = x.paid ? 'Cancelado' : 'Por cancelar';
+      chk.textContent = x.paid ? '✓' : '';
+      chk.addEventListener('click', async function(){
+        chk.disabled = true;
+        try{ await Store.updateDispatch(x.id, {paid: !x.paid}); } finally { chk.disabled = false; }
+      });
+      var info = document.createElement('div');
+      var nm = document.createElement('div'); nm.className = 'plist-name'; nm.textContent = x.customerName || '(sin nombre)';
+      if (hasToBuy){ var tag = document.createElement('span'); tag.className = 'stock-tag'; tag.textContent = 'Por comprar'; nm.appendChild(tag); }
+      var itemsText = (x.items||[]).map(function(it){
+        var qty = Number(it.qty)||1;
+        return (it.name||'') + (qty>1 ? ' ×'+qty : '');
+      }).join(', ');
+      var sub = document.createElement('div'); sub.className = 'plist-sub'; sub.textContent = itemsText;
+      info.appendChild(nm); info.appendChild(sub);
+      var pr = document.createElement('div'); pr.className = 'plist-price'; pr.textContent = money(total);
+      var acts = document.createElement('div'); acts.className = 'plist-actions';
+      var be = document.createElement('button'); be.className = 'btn btn-sm btn-ghost'; be.setAttribute('aria-label','Editar');
+      be.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+      be.addEventListener('click', function(){ openDispatchDialog(x.id); });
+      acts.appendChild(be);
+      var dh = document.createElement('div'); renderDeleteDispatchControl(dh, x); acts.appendChild(dh);
+      row.appendChild(chk); row.appendChild(info); row.appendChild(pr); row.appendChild(acts);
+      box.appendChild(row);
+    });
+    var totPending = list.reduce(function(a,x){
+      if (x.paid) return a;
+      return a + (x.items||[]).reduce(function(s,it){ return s + (Number(it.price)||0)*(Number(it.qty)||1); }, 0);
+    }, 0);
+    var foot = document.createElement('div'); foot.className = 'plist-total';
+    var l1 = document.createElement('span'); l1.textContent = 'Total por cancelar en esta lista';
+    var l2 = document.createElement('span'); l2.textContent = money(totPending);
+    foot.appendChild(l1); foot.appendChild(l2); box.appendChild(foot);
+    grid.appendChild(box);
+  }
+  function setDispatchView(v){
+    state.dispatchView = v;
+    try{ localStorage.setItem('dispatchView', v); }catch(e){}
+    renderDispatches();
+  }
+  document.getElementById('dispatch-view-cards').addEventListener('click', function(){ setDispatchView('cards'); });
+  document.getElementById('dispatch-view-list').addEventListener('click', function(){ setDispatchView('list'); });
 
   function renderDeleteDispatchControl(holder, dispatch){
     holder.innerHTML = '';
