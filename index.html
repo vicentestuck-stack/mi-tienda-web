@@ -427,6 +427,7 @@
   </section>
 
   <nav class="tabs">
+    <button class="tab" data-tab="informes">Informes</button>
     <button class="tab" data-tab="listado">Listado de precios</button>
     <button class="tab" data-tab="productos">Productos</button>
     <button class="tab" data-tab="ventas">Ventas</button>
@@ -434,6 +435,49 @@
     <button class="tab" data-tab="despachar">Despachar</button>
     <button class="tab" data-tab="porcomprar">Por comprar</button>
   </nav>
+
+  <section class="view" id="view-informes">
+    <div class="toolbar">
+      <div class="view-toggle" role="group" aria-label="Período">
+        <button type="button" id="informes-period-day">Hoy</button>
+        <button type="button" id="informes-period-week">Esta semana</button>
+        <button type="button" id="informes-period-month">Este mes</button>
+      </div>
+    </div>
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Ventas</div>
+        <div class="stat-value num" id="inf-sales-count">0</div>
+        <div class="stat-sub" id="inf-sales-sub">0 unidades vendidas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Ingresos</div>
+        <div class="stat-value accent num" id="inf-revenue">$0</div>
+        <div class="stat-sub" id="inf-profit-sub">ganancia $0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cobros recibidos</div>
+        <div class="stat-value num" id="inf-collected">$0</div>
+        <div class="stat-sub" id="inf-collected-sub">0 cuotas pagadas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cuotas por cobrar</div>
+        <div class="stat-value warn num" id="inf-due">$0</div>
+        <div class="stat-sub" id="inf-due-sub">0 cuotas por vencer</div>
+      </div>
+    </section>
+    <div class="panel">
+      <table>
+        <thead><tr><th>Perfume más vendido</th><th>Unidades</th><th>Ingresos</th></tr></thead>
+        <tbody id="informes-top-tbody"></tbody>
+      </table>
+      <div class="empty-state" id="informes-empty" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+        <h3>Sin ventas en este período</h3>
+        <p>Cuando registres ventas aparecerán resumidas aquí.</p>
+      </div>
+    </div>
+  </section>
 
   <section class="view" id="view-listado">
     <div class="toolbar">
@@ -1243,7 +1287,7 @@
   })();
 
   /* ============ app state ============ */
-  var state = { pricelistSearch:'', productSearch:'', salesSearch:'', debtorSearch:'', debtorView:(function(){ try{ return localStorage.getItem('debtorView')||'cards'; }catch(e){ return 'cards'; } })(), dispatchSearch:'', dispatchView:(function(){ try{ return localStorage.getItem('dispatchView')||'cards'; }catch(e){ return 'cards'; } })(), purchaseSearch:'', purchaseFilter:'pending', purchaseView:(function(){ try{ return localStorage.getItem('purchaseView')||'cards'; }catch(e){ return 'cards'; } })(), activeTab:'productos', brandFilter:'', productSort:'brand' };
+  var state = { pricelistSearch:'', productSearch:'', salesSearch:'', debtorSearch:'', debtorView:(function(){ try{ return localStorage.getItem('debtorView')||'cards'; }catch(e){ return 'cards'; } })(), dispatchSearch:'', dispatchView:(function(){ try{ return localStorage.getItem('dispatchView')||'cards'; }catch(e){ return 'cards'; } })(), purchaseSearch:'', purchaseFilter:'pending', purchaseView:(function(){ try{ return localStorage.getItem('purchaseView')||'cards'; }catch(e){ return 'cards'; } })(), activeTab:'productos', brandFilter:'', productSort:'brand', informesPeriod:(function(){ try{ return localStorage.getItem('informesPeriod')||'day'; }catch(e){ return 'day'; } })() };
 
   /* ============ dialog helpers ============ */
   function openDialog(id){ document.getElementById(id).showModal(); }
@@ -1256,11 +1300,12 @@
   });
 
   /* ============ tabs ============ */
-  var VALID_TABS = ['listado','productos','ventas','deudores','despachar','porcomprar'];
+  var VALID_TABS = ['informes','listado','productos','ventas','deudores','despachar','porcomprar'];
   function applyTabFromHash(){
     var h = (location.hash || '').replace('#','');
     state.activeTab = VALID_TABS.indexOf(h) !== -1 ? h : 'productos';
     document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-tab') === state.activeTab); });
+    document.getElementById('view-informes').classList.toggle('active', state.activeTab === 'informes');
     document.getElementById('view-listado').classList.toggle('active', state.activeTab === 'listado');
     document.getElementById('view-productos').classList.toggle('active', state.activeTab === 'productos');
     document.getElementById('view-ventas').classList.toggle('active', state.activeTab === 'ventas');
@@ -1295,8 +1340,96 @@
     document.getElementById('stat-lowstock').textContent = num(lowStock.length);
     document.getElementById('stat-lowstock-sub').textContent = lowStock.length>0 ? 'revisa su reposición' : 'todo en buen nivel';
 
-    renderPriceList(); renderProducts(); renderSales(); renderDebtors(); renderDispatches(); renderPurchases(); renderSyncPill();
+    renderInformes(); renderPriceList(); renderProducts(); renderSales(); renderDebtors(); renderDispatches(); renderPurchases(); renderSyncPill();
   }
+  function periodRange(period){
+    var now = new Date();
+    var start, end;
+    if (period === 'week'){
+      var day = now.getDay();
+      var diffToMonday = (day === 0 ? -6 : 1 - day);
+      start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+      end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+    } else if (period === 'month'){
+      start = new Date(now.getFullYear(), now.getMonth(), 1);
+      end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    } else {
+      start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+    }
+    return { start: start, end: end };
+  }
+  function setInformesPeriod(p){
+    state.informesPeriod = p;
+    try{ localStorage.setItem('informesPeriod', p); }catch(e){}
+    renderInformes();
+  }
+  function renderInformes(){
+    var period = state.informesPeriod || 'day';
+    document.getElementById('informes-period-day').classList.toggle('active', period === 'day');
+    document.getElementById('informes-period-week').classList.toggle('active', period === 'week');
+    document.getElementById('informes-period-month').classList.toggle('active', period === 'month');
+
+    var range = periodRange(period);
+    var salesInPeriod = Store.sales.filter(function(s){
+      var d = new Date(s.createdAt);
+      return d >= range.start && d < range.end;
+    });
+    var unitsSold = salesInPeriod.reduce(function(a,s){ return a + (Number(s.qty)||0); }, 0);
+    var revenue = salesInPeriod.reduce(function(a,s){ return a + (Number(s.total)||0); }, 0);
+    var profit = salesInPeriod.reduce(function(a,s){ return a + (Number(s.profit)||0); }, 0);
+
+    document.getElementById('inf-sales-count').textContent = num(salesInPeriod.length);
+    document.getElementById('inf-sales-sub').textContent = num(unitsSold) + (unitsSold===1 ? ' unidad vendida' : ' unidades vendidas');
+    document.getElementById('inf-revenue').textContent = money(revenue);
+    document.getElementById('inf-profit-sub').textContent = 'ganancia ' + money(profit);
+
+    var collectedAmount = 0, collectedCount = 0, dueAmount = 0, dueCount = 0;
+    Store.debts.forEach(function(d){
+      (d.installments||[]).forEach(function(inst){
+        if (inst.paid && inst.paidAt){
+          var pd = new Date(inst.paidAt);
+          if (pd >= range.start && pd < range.end){ collectedAmount += Number(inst.amount)||0; collectedCount++; }
+        }
+        if (!inst.paid && inst.dueDate){
+          var parts = inst.dueDate.split('-').map(Number);
+          var dd = new Date(parts[0], parts[1]-1, parts[2]);
+          if (dd >= range.start && dd < range.end){ dueAmount += Number(inst.amount)||0; dueCount++; }
+        }
+      });
+    });
+    document.getElementById('inf-collected').textContent = money(collectedAmount);
+    document.getElementById('inf-collected-sub').textContent = collectedCount + (collectedCount===1 ? ' cuota pagada' : ' cuotas pagadas');
+    document.getElementById('inf-due').textContent = money(dueAmount);
+    document.getElementById('inf-due-sub').textContent = dueCount + (dueCount===1 ? ' cuota por vencer' : ' cuotas por vencer');
+
+    var byProduct = {};
+    salesInPeriod.forEach(function(s){
+      var key = s.productName || '(sin nombre)';
+      if (!byProduct[key]) byProduct[key] = { name:key, qty:0, total:0 };
+      byProduct[key].qty += Number(s.qty)||0;
+      byProduct[key].total += Number(s.total)||0;
+    });
+    var topList = Object.keys(byProduct).map(function(k){ return byProduct[k]; }).sort(function(a,b){ return b.total - a.total; }).slice(0,10);
+    var tbody = document.getElementById('informes-top-tbody');
+    var empty = document.getElementById('informes-empty');
+    tbody.innerHTML = '';
+    if (!topList.length){ empty.style.display = ''; }
+    else {
+      empty.style.display = 'none';
+      topList.forEach(function(p){
+        var tr = document.createElement('tr');
+        var tdName = document.createElement('td'); tdName.textContent = p.name;
+        var tdQty = document.createElement('td'); tdQty.textContent = num(p.qty);
+        var tdTotal = document.createElement('td'); tdTotal.textContent = money(p.total);
+        tr.appendChild(tdName); tr.appendChild(tdQty); tr.appendChild(tdTotal);
+        tbody.appendChild(tr);
+      });
+    }
+  }
+  document.getElementById('informes-period-day').addEventListener('click', function(){ setInformesPeriod('day'); });
+  document.getElementById('informes-period-week').addEventListener('click', function(){ setInformesPeriod('week'); });
+  document.getElementById('informes-period-month').addEventListener('click', function(){ setInformesPeriod('month'); });
   function renderSyncPill(){
     var dot = document.getElementById('sync-dot'), label = document.getElementById('sync-label');
     var pill = document.getElementById('sync-pill');
