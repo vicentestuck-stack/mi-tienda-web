@@ -292,6 +292,7 @@
   .dispatch-items{display:flex; flex-direction:column; gap:8px;}
   .dispatch-item{margin-bottom:4px;}
   .dispatch-item-row{display:grid; grid-template-columns:1fr 60px 100px 32px; gap:8px; align-items:center;}
+  .debtor-item-row{display:grid; grid-template-columns:1fr 100px 32px; gap:8px; align-items:center;}
   .dispatch-item-row input{padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:13.5px;}
   .dispatch-item-remove{width:32px; height:32px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--danger); cursor:pointer; font-size:16px; line-height:1;}
   .dispatch-item-remove[disabled]{opacity:.35; cursor:not-allowed;}
@@ -425,12 +426,33 @@
   </section>
 
   <nav class="tabs">
+    <button class="tab" data-tab="listado">Listado de precios</button>
     <button class="tab" data-tab="productos">Productos</button>
     <button class="tab" data-tab="ventas">Ventas</button>
     <button class="tab" data-tab="deudores">Deudores</button>
     <button class="tab" data-tab="despachar">Despachar</button>
     <button class="tab" data-tab="porcomprar">Por comprar</button>
   </nav>
+
+  <section class="view" id="view-listado">
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" id="pricelist-search" placeholder="Buscar por marca o perfume…">
+      </div>
+    </div>
+    <div class="panel">
+      <table>
+        <thead><tr><th>Marca</th><th>Perfume</th><th>ML</th><th>Tipo</th><th>Precio</th></tr></thead>
+        <tbody id="pricelist-tbody"></tbody>
+      </table>
+      <div class="empty-state" id="pricelist-empty" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3h18l-1.5 9.5a2 2 0 0 1-2 1.7H6.5a2 2 0 0 1-2-1.7L3 3z"/><path d="M7 8h10"/></svg>
+        <h3>Todavía no tienes productos</h3>
+        <p>Agrega productos en la pestaña Productos para verlos aquí.</p>
+      </div>
+    </div>
+  </section>
 
   <section class="view" id="view-productos">
     <div class="toolbar">
@@ -494,6 +516,10 @@
       <div class="search-box">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         <input type="text" id="debtor-search" placeholder="Buscar por cliente o producto…">
+      </div>
+      <div class="view-toggle" role="group" aria-label="Vista">
+        <button type="button" id="debtor-view-cards" aria-label="Vista tarjetas" title="Tarjetas"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+        <button type="button" id="debtor-view-list" aria-label="Vista lista" title="Lista"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></button>
       </div>
       <button class="btn btn-primary btn-sm" id="btn-new-debtor">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -805,9 +831,13 @@
         <input type="text" id="f-debtor-name" required placeholder="Ej: Juan Pérez">
       </div>
       <div class="field">
-        <label for="f-debtor-product">Producto (opcional)</label>
-        <input type="text" id="f-debtor-product" list="debtor-product-options" placeholder="Ej: Paco Rabanne Black XS">
+        <label>Perfumes (opcional)</label>
+        <div id="debtor-items" class="dispatch-items"></div>
         <datalist id="debtor-product-options"></datalist>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-add-debtor-item" style="margin-top:8px;">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Agregar perfume
+        </button>
       </div>
       <div class="field-row">
         <div class="field">
@@ -989,7 +1019,8 @@
       return { id:row.id, productId:row.product_id, productName:row.product_name||'', qty:row.qty, unitPrice:Number(row.unit_price)||0, unitCost: row.unit_cost!=null?Number(row.unit_cost):0, total:Number(row.total)||0, profit:Number(row.profit)||0, createdAt: row.created_at };
     }
     function mapDebt(row){
-      return { id:row.id, customerName:row.customer_name||'', productName:row.product_name||'', totalPrice:Number(row.total_price)||0, installments: Array.isArray(row.installments)?row.installments:[], createdAt: row.created_at };
+      var items = Array.isArray(row.items) && row.items.length ? row.items : (row.product_name ? [{name:row.product_name, price:Number(row.total_price)||0}] : []);
+      return { id:row.id, customerName:row.customer_name||'', productName:row.product_name||'', items:items, totalPrice:Number(row.total_price)||0, installments: Array.isArray(row.installments)?row.installments:[], createdAt: row.created_at };
     }
     function mapDispatch(row){
       return { id:row.id, customerName:row.customer_name||'', items: Array.isArray(row.items)?row.items:[], paid: !!row.paid, createdAt: row.created_at };
@@ -1125,7 +1156,7 @@
     async function addDebt(data){
       var res = await sb.from('debts').insert({
         customer_name: up(data.customerName), product_name: up(data.productName)||null,
-        total_price: data.totalPrice, installments: data.installments
+        items: data.items||[], total_price: data.totalPrice, installments: data.installments
       });
       if (res.error) throw res.error;
     }
@@ -1133,6 +1164,7 @@
       var patch = {};
       if (data.customerName!==undefined) patch.customer_name = up(data.customerName);
       if (data.productName!==undefined) patch.product_name = up(data.productName)||null;
+      if (data.items!==undefined) patch.items = data.items;
       if (data.totalPrice!==undefined) patch.total_price = data.totalPrice;
       if (data.installments!==undefined) patch.installments = data.installments;
       var res = await sb.from('debts').update(patch).eq('id', id);
@@ -1199,7 +1231,7 @@
   })();
 
   /* ============ app state ============ */
-  var state = { productSearch:'', salesSearch:'', debtorSearch:'', dispatchSearch:'', dispatchView:(function(){ try{ return localStorage.getItem('dispatchView')||'cards'; }catch(e){ return 'cards'; } })(), purchaseSearch:'', purchaseFilter:'pending', purchaseView:(function(){ try{ return localStorage.getItem('purchaseView')||'cards'; }catch(e){ return 'cards'; } })(), activeTab:'productos', brandFilter:'', productSort:'brand' };
+  var state = { pricelistSearch:'', productSearch:'', salesSearch:'', debtorSearch:'', debtorView:(function(){ try{ return localStorage.getItem('debtorView')||'cards'; }catch(e){ return 'cards'; } })(), dispatchSearch:'', dispatchView:(function(){ try{ return localStorage.getItem('dispatchView')||'cards'; }catch(e){ return 'cards'; } })(), purchaseSearch:'', purchaseFilter:'pending', purchaseView:(function(){ try{ return localStorage.getItem('purchaseView')||'cards'; }catch(e){ return 'cards'; } })(), activeTab:'productos', brandFilter:'', productSort:'brand' };
 
   /* ============ dialog helpers ============ */
   function openDialog(id){ document.getElementById(id).showModal(); }
@@ -1212,11 +1244,12 @@
   });
 
   /* ============ tabs ============ */
-  var VALID_TABS = ['productos','ventas','deudores','despachar','porcomprar'];
+  var VALID_TABS = ['listado','productos','ventas','deudores','despachar','porcomprar'];
   function applyTabFromHash(){
     var h = (location.hash || '').replace('#','');
     state.activeTab = VALID_TABS.indexOf(h) !== -1 ? h : 'productos';
     document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-tab') === state.activeTab); });
+    document.getElementById('view-listado').classList.toggle('active', state.activeTab === 'listado');
     document.getElementById('view-productos').classList.toggle('active', state.activeTab === 'productos');
     document.getElementById('view-ventas').classList.toggle('active', state.activeTab === 'ventas');
     document.getElementById('view-deudores').classList.toggle('active', state.activeTab === 'deudores');
@@ -1250,7 +1283,7 @@
     document.getElementById('stat-lowstock').textContent = num(lowStock.length);
     document.getElementById('stat-lowstock-sub').textContent = lowStock.length>0 ? 'revisa su reposición' : 'todo en buen nivel';
 
-    renderProducts(); renderSales(); renderDebtors(); renderDispatches(); renderPurchases(); renderSyncPill();
+    renderPriceList(); renderProducts(); renderSales(); renderDebtors(); renderDispatches(); renderPurchases(); renderSyncPill();
   }
   function renderSyncPill(){
     var dot = document.getElementById('sync-dot'), label = document.getElementById('sync-label');
@@ -1273,12 +1306,49 @@
     var full = ((p.brand ? p.brand + ' ' : '') + p.name).trim().toLowerCase();
     var bare = (p.name||'').trim().toLowerCase();
     return Store.debts.find(function(d){
-      var pname = (d.productName||'').trim().toLowerCase();
-      if (!pname) return false;
-      if (pname !== full && pname !== bare) return false;
+      var names = (d.items&&d.items.length) ? d.items.map(function(it){ return (it.name||'').trim().toLowerCase(); }) : [(d.productName||'').trim().toLowerCase()];
+      if (!names.some(function(n){ return n && (n===full || n===bare); })) return false;
       return debtInstallmentStats(d).balance > 0;
     });
   }
+  function parsePerfumeInfo(name){
+    var s = String(name||'');
+    var mlMatch = s.match(/(\d+)\s*ml\b/i);
+    var ml = mlMatch ? mlMatch[1] + ' ml' : '';
+    var tipo = '';
+    if (/\bEDP\b/i.test(s)) tipo = 'EDP';
+    else if (/\bEDT\b/i.test(s)) tipo = 'EDT';
+    return { ml:ml, tipo:tipo };
+  }
+  function renderPriceList(){
+    var tbody = document.getElementById('pricelist-tbody');
+    var empty = document.getElementById('pricelist-empty');
+    var q = (state.pricelistSearch||'').trim().toLowerCase();
+    var list = Store.products.filter(function(p){
+      if (!q) return true;
+      return (p.name||'').toLowerCase().indexOf(q)!==-1 || (p.brand||'').toLowerCase().indexOf(q)!==-1;
+    }).slice().sort(function(a,b){
+      var ba = (a.brand||'').toLowerCase(), bb = (b.brand||'').toLowerCase();
+      if (ba!==bb) return ba<bb ? -1 : 1;
+      var na = (a.name||'').toLowerCase(), nb = (b.name||'').toLowerCase();
+      return na<nb ? -1 : (na>nb ? 1 : 0);
+    });
+    tbody.innerHTML = '';
+    if (Store.products.length === 0){ empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    list.forEach(function(p){
+      var info = parsePerfumeInfo(p.name);
+      var tr = document.createElement('tr');
+      var tdBrand = document.createElement('td'); tdBrand.textContent = p.brand || '—';
+      var tdName = document.createElement('td'); tdName.textContent = p.name || '';
+      var tdMl = document.createElement('td'); tdMl.textContent = info.ml || '—';
+      var tdTipo = document.createElement('td'); tdTipo.textContent = info.tipo || '—';
+      var tdPrice = document.createElement('td'); tdPrice.textContent = money(p.price);
+      tr.appendChild(tdBrand); tr.appendChild(tdName); tr.appendChild(tdMl); tr.appendChild(tdTipo); tr.appendChild(tdPrice);
+      tbody.appendChild(tr);
+    });
+  }
+  document.getElementById('pricelist-search').addEventListener('input', function(e){ state.pricelistSearch = e.target.value; renderPriceList(); });
   function renderProducts(){
     var tbody = document.getElementById('products-tbody');
     var empty = document.getElementById('products-empty');
@@ -1526,11 +1596,17 @@
     var q = state.debtorSearch.trim().toLowerCase();
     var list = Store.debts.filter(function(d){
       if (!q) return true;
-      return (d.customerName||'').toLowerCase().indexOf(q)!==-1 || (d.productName||'').toLowerCase().indexOf(q)!==-1;
+      if ((d.customerName||'').toLowerCase().indexOf(q)!==-1) return true;
+      if ((d.productName||'').toLowerCase().indexOf(q)!==-1) return true;
+      return (d.items||[]).some(function(it){ return (it.name||'').toLowerCase().indexOf(q)!==-1; });
     });
     grid.innerHTML = '';
+    document.getElementById('debtor-view-cards').classList.toggle('active', state.debtorView !== 'list');
+    document.getElementById('debtor-view-list').classList.toggle('active', state.debtorView === 'list');
+    grid.className = state.debtorView === 'list' ? '' : 'debtors-grid';
     if (Store.debts.length === 0){ empty.style.display = ''; return; }
     empty.style.display = 'none';
+    if (list.length && state.debtorView === 'list'){ renderDebtorList(grid, list); return; }
 
     list.forEach(function(d){
       var stats = debtInstallmentStats(d);
@@ -1541,7 +1617,8 @@
       var nameEl = document.createElement('div'); nameEl.className = 'debtor-name'; nameEl.textContent = d.customerName || '(sin nombre)';
       nameWrap.appendChild(nameEl);
       var subEl = document.createElement('div'); subEl.className = 'debtor-sub';
-      subEl.textContent = (d.productName ? d.productName + ' · ' : '') + 'Total ' + money(d.totalPrice);
+      var itemsText = (d.items||[]).map(function(it){ return it.name; }).filter(Boolean).join(', ') || d.productName;
+      subEl.textContent = (itemsText ? itemsText + ' · ' : '') + 'Total ' + money(d.totalPrice);
       nameWrap.appendChild(subEl);
       head.appendChild(nameWrap);
 
@@ -1602,6 +1679,46 @@
     holder.appendChild(btn);
   }
 
+  function renderDebtorList(grid, list){
+    var box = document.createElement('div'); box.className = 'plist';
+    list.forEach(function(d){
+      var stats = debtInstallmentStats(d);
+      var row = document.createElement('div'); row.className = 'plist-row' + (stats.balance<=0 ? ' bought' : '');
+      var chk = document.createElement('div'); chk.className = 'plist-check' + (stats.balance<=0 ? ' done' : ''); chk.style.cursor = 'default';
+      chk.textContent = stats.balance<=0 ? '✓' : '';
+      var info = document.createElement('div');
+      var nm = document.createElement('div'); nm.className = 'plist-name'; nm.textContent = d.customerName || '(sin nombre)';
+      var itemsText = (d.items||[]).map(function(it){ return it.name; }).filter(Boolean).join(', ') || d.productName || '';
+      var paidCount = (d.installments||[]).filter(function(i){ return i.paid; }).length;
+      var sub = document.createElement('div'); sub.className = 'plist-sub';
+      sub.textContent = (itemsText ? itemsText + ' · ' : '') + paidCount + '/' + (d.installments||[]).length + ' cuotas pagadas';
+      info.appendChild(nm); info.appendChild(sub);
+      var pr = document.createElement('div'); pr.className = 'plist-price';
+      pr.textContent = stats.balance<=0 ? 'Saldado' : money(stats.balance) + ' pend.';
+      var acts = document.createElement('div'); acts.className = 'plist-actions';
+      var be = document.createElement('button'); be.className = 'btn btn-sm btn-ghost'; be.setAttribute('aria-label','Editar');
+      be.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+      be.addEventListener('click', function(){ openDebtorDialog(d.id); });
+      acts.appendChild(be);
+      var dh = document.createElement('div'); renderDeleteDebtorControl(dh, d); acts.appendChild(dh);
+      row.appendChild(chk); row.appendChild(info); row.appendChild(pr); row.appendChild(acts);
+      box.appendChild(row);
+    });
+    var totPending = list.reduce(function(a,d){ return a + Math.max(0, debtInstallmentStats(d).balance); }, 0);
+    var foot = document.createElement('div'); foot.className = 'plist-total';
+    var l1 = document.createElement('span'); l1.textContent = 'Total pendiente en esta lista';
+    var l2 = document.createElement('span'); l2.textContent = money(totPending);
+    foot.appendChild(l1); foot.appendChild(l2); box.appendChild(foot);
+    grid.appendChild(box);
+  }
+  function setDebtorView(v){
+    state.debtorView = v;
+    try{ localStorage.setItem('debtorView', v); }catch(e){}
+    renderDebtors();
+  }
+  document.getElementById('debtor-view-cards').addEventListener('click', function(){ setDebtorView('cards'); });
+  document.getElementById('debtor-view-list').addEventListener('click', function(){ setDebtorView('list'); });
+
   document.getElementById('debtor-search').addEventListener('input', function(e){ state.debtorSearch = e.target.value; renderDebtors(); });
 
   /* ============ debtor dialog ============ */
@@ -1645,19 +1762,57 @@
   function isKnownCatalogItem(name){
     return !!debtorProductNamesLower[String(name||'').trim().toLowerCase()];
   }
-  document.getElementById('f-debtor-product').addEventListener('input', function(e){
+  function addDebtorItemRow(name, price){
+    var container = document.getElementById('debtor-items');
+    var wrap = document.createElement('div'); wrap.className = 'dispatch-item';
+    var row = document.createElement('div'); row.className = 'debtor-item-row';
+    var nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.placeholder = 'Perfume'; nameInput.setAttribute('list','debtor-product-options'); nameInput.value = name||'';
+    var priceInput = document.createElement('input'); priceInput.type = 'number'; priceInput.min = '0'; priceInput.step = '1'; priceInput.placeholder = 'Precio'; priceInput.title = 'Precio'; priceInput.value = price!=null?price:'';
+    var removeBtn = document.createElement('button'); removeBtn.type='button'; removeBtn.className = 'dispatch-item-remove'; removeBtn.textContent = '×'; removeBtn.setAttribute('aria-label','Quitar');
+    nameInput.addEventListener('input', function(){
+      var p = debtorProductPriceMap[nameInput.value];
+      if (p !== undefined) priceInput.value = p;
+      recomputeDebtorTotal();
+    });
+    priceInput.addEventListener('input', recomputeDebtorTotal);
+    removeBtn.addEventListener('click', function(){
+      wrap.remove();
+      updateDebtorRemoveButtonsState();
+      recomputeDebtorTotal();
+    });
+    row.appendChild(nameInput); row.appendChild(priceInput); row.appendChild(removeBtn);
+    wrap.appendChild(row);
+    container.appendChild(wrap);
+    updateDebtorRemoveButtonsState();
+  }
+  function updateDebtorRemoveButtonsState(){
+    var rows = document.querySelectorAll('#debtor-items .debtor-item-row');
+    rows.forEach(function(row){ row.querySelector('.dispatch-item-remove').disabled = rows.length <= 1; });
+  }
+  function collectDebtorItems(){
+    var rows = document.querySelectorAll('#debtor-items .debtor-item-row');
+    var items = [];
+    rows.forEach(function(row){
+      var inputs = row.querySelectorAll('input');
+      var name = inputs[0].value.trim();
+      var price = Number(inputs[1].value);
+      if (name && !isNaN(price) && price >= 0) items.push({name:name, price:price});
+    });
+    return items;
+  }
+  function recomputeDebtorTotal(){
     if (editingDebtorId) return;
-    var price = debtorProductPriceMap[e.target.value];
-    if (price !== undefined){
-      document.getElementById('f-debtor-total').value = price;
-      updateDebtorInstallmentsPreview();
-    }
-  });
+    var items = collectDebtorItems();
+    var sum = items.reduce(function(a,it){ return a + (Number(it.price)||0); }, 0);
+    document.getElementById('f-debtor-total').value = sum || '';
+    updateDebtorInstallmentsPreview();
+  }
   function openDebtorDialog(id){
     editingDebtorId = id || null;
     var form = document.getElementById('debtor-form'); form.reset();
     document.getElementById('debtor-form-error').classList.remove('show');
     refreshDebtorProductOptions();
+    document.getElementById('debtor-items').innerHTML = '';
     var totalInput = document.getElementById('f-debtor-total');
     var instInput = document.getElementById('f-debtor-installments');
     var instField = document.getElementById('debtor-installments-field');
@@ -1667,7 +1822,8 @@
       document.getElementById('debtor-dialog-title').textContent = 'Editar deudor';
       document.getElementById('debtor-form-submit').textContent = 'Guardar cambios';
       document.getElementById('f-debtor-name').value = d.customerName || '';
-      document.getElementById('f-debtor-product').value = d.productName || '';
+      if ((d.items||[]).length){ d.items.forEach(function(it){ addDebtorItemRow(it.name, it.price); }); }
+      else { addDebtorItemRow(d.productName, d.totalPrice); }
       totalInput.value = d.totalPrice != null ? d.totalPrice : '';
       instInput.value = (d.installments||[]).length || 1;
       totalInput.disabled = true;
@@ -1680,6 +1836,7 @@
       totalInput.disabled = false;
       instInput.disabled = false;
       instField.style.opacity = '';
+      addDebtorItemRow();
     }
     updateDebtorInstallmentsPreview();
     openDialog('debtor-dialog');
@@ -1687,13 +1844,15 @@
   }
   document.getElementById('btn-new-debtor').addEventListener('click', function(){ openDebtorDialog(null); });
   document.getElementById('btn-empty-new-debtor').addEventListener('click', function(){ openDebtorDialog(null); });
+  document.getElementById('btn-add-debtor-item').addEventListener('click', function(){ addDebtorItemRow(); });
   document.getElementById('f-debtor-total').addEventListener('input', updateDebtorInstallmentsPreview);
   document.getElementById('f-debtor-installments').addEventListener('input', updateDebtorInstallmentsPreview);
 
   document.getElementById('debtor-form').addEventListener('submit', async function(e){
     e.preventDefault();
     var name = document.getElementById('f-debtor-name').value.trim();
-    var product = document.getElementById('f-debtor-product').value.trim();
+    var items = collectDebtorItems();
+    var productName = items.map(function(it){ return it.name; }).join(', ');
     var total = Number(document.getElementById('f-debtor-total').value);
     var n = Math.max(1, parseInt(document.getElementById('f-debtor-installments').value,10)||1);
     var err = document.getElementById('debtor-form-error');
@@ -1704,11 +1863,11 @@
     var btn = document.getElementById('debtor-form-submit'); btn.disabled = true;
     try{
       if (editingDebtorId){
-        await Store.updateDebt(editingDebtorId, {customerName:name, productName:product});
+        await Store.updateDebt(editingDebtorId, {customerName:name, productName:productName, items:items});
         toast('Deudor actualizado');
       } else {
         var installments = buildEvenInstallments(total, n);
-        await Store.addDebt({customerName:name, productName:product, totalPrice:total, installments:installments});
+        await Store.addDebt({customerName:name, productName:productName, items:items, totalPrice:total, installments:installments});
         toast('Deudor agregado');
       }
       closeDialog('debtor-dialog');
