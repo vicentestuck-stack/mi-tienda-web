@@ -1801,11 +1801,10 @@
     return items;
   }
   function recomputeDebtorTotal(){
-    if (editingDebtorId) return;
     var items = collectDebtorItems();
     var sum = items.reduce(function(a,it){ return a + (Number(it.price)||0); }, 0);
     document.getElementById('f-debtor-total').value = sum || '';
-    updateDebtorInstallmentsPreview();
+    if (!editingDebtorId) updateDebtorInstallmentsPreview();
   }
   function openDebtorDialog(id){
     editingDebtorId = id || null;
@@ -1863,7 +1862,7 @@
     var btn = document.getElementById('debtor-form-submit'); btn.disabled = true;
     try{
       if (editingDebtorId){
-        await Store.updateDebt(editingDebtorId, {customerName:name, productName:productName, items:items});
+        await Store.updateDebt(editingDebtorId, {customerName:name, productName:productName, items:items, totalPrice:total});
         toast('Deudor actualizado');
       } else {
         var installments = buildEvenInstallments(total, n);
