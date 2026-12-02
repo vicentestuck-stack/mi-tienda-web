@@ -1361,6 +1361,15 @@
     });
   }
   document.getElementById('pricelist-search').addEventListener('input', function(e){ state.pricelistSearch = e.target.value; renderPriceList(); });
+  function shareProduct(p){
+    var label = (p.brand ? p.brand + ' ' : '') + (p.name||'');
+    var text = '✨ ' + label + '\nPrecio: ' + money(p.price) + '\n¿Te interesa? Escríbeme para coordinar 💬';
+    if (navigator.share){
+      navigator.share({ title: label, text: text }).catch(function(){});
+    } else {
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    }
+  }
   function renderProducts(){
     var tbody = document.getElementById('products-tbody');
     var empty = document.getElementById('products-empty');
@@ -1425,12 +1434,16 @@
       var btnAdjust = document.createElement('button'); btnAdjust.className = 'btn btn-sm btn-ghost'; btnAdjust.textContent = 'Stock';
       btnAdjust.addEventListener('click', function(){ openStockDialog(p.id); });
 
+      var btnShare = document.createElement('button'); btnShare.className = 'btn btn-sm btn-ghost'; btnShare.setAttribute('aria-label','Compartir');
+      btnShare.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>';
+      btnShare.addEventListener('click', function(){ shareProduct(p); });
+
       var btnEdit = document.createElement('button'); btnEdit.className = 'btn btn-sm btn-ghost'; btnEdit.setAttribute('aria-label','Editar');
       btnEdit.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
       btnEdit.addEventListener('click', function(){ openProductDialog(p.id); });
 
       var actionsHolder = document.createElement('div'); actionsHolder.style.display='flex'; actionsHolder.style.gap='6px';
-      actionsHolder.appendChild(btnSell); actionsHolder.appendChild(btnAdjust); actionsHolder.appendChild(btnEdit);
+      actionsHolder.appendChild(btnSell); actionsHolder.appendChild(btnAdjust); actionsHolder.appendChild(btnShare); actionsHolder.appendChild(btnEdit);
       var deleteHolder = document.createElement('div'); renderDeleteControl(deleteHolder, p); actionsHolder.appendChild(deleteHolder);
       tdActions.appendChild(actionsHolder);
 
