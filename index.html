@@ -278,9 +278,10 @@
     display:flex; align-items:center; gap:9px; padding:8px 10px; border:1px solid var(--border); border-radius:9px;
     font-size:13px; cursor:pointer; background:var(--surface-alt); transition:border-color .15s;
   }
-  .installment-chip input{width:16px; height:16px; accent-color:var(--accent); flex-shrink:0;}
+  .installment-chip input[type="checkbox"]{width:16px; height:16px; accent-color:var(--accent); flex-shrink:0;}
   .installment-chip.paid{background:var(--accent-weak); border-color:var(--accent); color:var(--accent-strong); text-decoration:line-through; text-decoration-color:var(--accent-strong); opacity:.85;}
-  .installment-chip .inst-amount{margin-left:auto; font-variant-numeric:tabular-nums; font-weight:600; text-decoration:inherit;}
+  .installment-chip .inst-date{margin-left:auto; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); font-size:11px; padding:2px 4px; font-family:inherit; text-decoration:none; cursor:pointer;}
+  .installment-chip .inst-amount{margin-left:8px; font-variant-numeric:tabular-nums; font-weight:600; text-decoration:inherit;}
   .debtor-progress{display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); border-top:1px dashed var(--border); padding-top:10px;}
   .debtor-progress .balance{font-weight:700;}
   .debtor-progress .balance.settled{color:var(--accent-strong);}
@@ -849,6 +850,10 @@
           <input type="number" id="f-debtor-installments" min="1" step="1" value="2" required>
         </div>
       </div>
+      <div class="field" id="debtor-first-due-field">
+        <label for="f-debtor-first-due">Fecha primera cuota (opcional)</label>
+        <input type="date" id="f-debtor-first-due">
+      </div>
       <div class="field-hint" id="debtor-installments-preview"></div>
       <div class="field-error" id="debtor-form-error">Revisa los campos marcados.</div>
     </div>
@@ -1181,6 +1186,13 @@
       });
       await updateDebt(debt.id, {installments: installments});
     }
+    async function updateInstallmentDate(debt, index, dueDate){
+      var installments = debt.installments.map(function(inst, i){
+        if (i !== index) return inst;
+        return Object.assign({}, inst, { dueDate: dueDate || null });
+      });
+      await updateDebt(debt.id, {installments: installments});
+    }
 
     async function addDispatch(data){
       var res = await sb.from('dispatches').insert({
@@ -1222,7 +1234,7 @@
       loadAll:loadAll, subscribeRealtime:subscribeRealtime, unsubscribeRealtime:unsubscribeRealtime, onChange:onChange,
       addProduct:addProduct, updateProduct:updateProduct, deleteProduct:deleteProduct, recordSale:recordSale, adjustStock:adjustStock,
       editSale:editSale, voidSale:voidSale,
-      addDebt:addDebt, updateDebt:updateDebt, deleteDebt:deleteDebt, toggleInstallment:toggleInstallment,
+      addDebt:addDebt, updateDebt:updateDebt, deleteDebt:deleteDebt, toggleInstallment:toggleInstallment, updateInstallmentDate:updateInstallmentDate,
       addDispatch:addDispatch, updateDispatch:updateDispatch, deleteDispatch:deleteDispatch,
       addPurchase:addPurchase, updatePurchase:updatePurchase, deletePurchase:deletePurchase,
       get purchases(){ return purchases; },
@@ -1643,8 +1655,15 @@
           finally { cb.disabled = false; }
         });
         var txt = document.createElement('span'); txt.textContent = 'Cuota ' + (i+1) + (inst.paid ? ' · pagada' : '');
+        var dateInput = document.createElement('input'); dateInput.type = 'date'; dateInput.className = 'inst-date'; dateInput.title = 'Fecha de vencimiento'; dateInput.value = inst.dueDate || '';
+        dateInput.addEventListener('click', function(ev){ ev.stopPropagation(); });
+        dateInput.addEventListener('change', async function(){
+          dateInput.disabled = true;
+          try{ await Store.updateInstallmentDate(d, i, dateInput.value); }
+          finally { dateInput.disabled = false; }
+        });
         var amt = document.createElement('span'); amt.className = 'inst-amount'; amt.textContent = money(inst.amount);
-        label.appendChild(cb); label.appendChild(txt); label.appendChild(amt);
+        label.appendChild(cb); label.appendChild(txt); label.appendChild(dateInput); label.appendChild(amt);
         instWrap.appendChild(label);
       });
       card.appendChild(instWrap);
@@ -1723,7 +1742,24 @@
 
   /* ============ debtor dialog ============ */
   var editingDebtorId = null;
-  function buildEvenInstallments(total, n){
+  function todayISO(){
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function addMonthsISO(dateStr, months){
+    if (!dateStr) return null;
+    var parts = dateStr.split('-').map(Number);
+    var d = new Date(parts[0], parts[1]-1, parts[2]);
+    d.setMonth(d.getMonth() + months);
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function fmtDateOnlyEs(iso){
+    if (!iso) return '';
+    var parts = iso.split('-').map(Number);
+    var d = new Date(parts[0], parts[1]-1, parts[2]);
+    return d.toLocaleDateString('es-CL', {day:'2-digit', month:'short'});
+  }
+  function buildEvenInstallments(total, n, firstDue){
     total = Math.max(0, Number(total)||0);
     n = Math.max(1, parseInt(n,10)||1);
     var base = Math.floor(total / n);
@@ -1731,7 +1767,7 @@
     var out = [];
     for (var i=0;i<n;i++){
       var amount = base + (i === n-1 ? remainder : 0);
-      out.push({ amount: amount, paid:false, paidAt:null });
+      out.push({ amount: amount, paid:false, paidAt:null, dueDate: firstDue ? addMonthsISO(firstDue, i) : null });
     }
     return out;
   }
@@ -1742,10 +1778,12 @@
       document.getElementById('debtor-installments-preview').textContent = 'El precio total y el número de cuotas no se pueden cambiar aquí (las cuotas ya pueden tener pagos). Elimina y crea uno nuevo si lo necesitas.';
       return;
     }
-    var installments = buildEvenInstallments(total, n);
+    var firstDue = document.getElementById('f-debtor-first-due').value || null;
+    var installments = buildEvenInstallments(total, n, firstDue);
     document.getElementById('debtor-installments-preview').textContent =
-      n + ' cuota' + (n===1?'':'s') + ' de ' + installments.map(function(i){ return money(i.amount); }).join(' + ');
+      n + ' cuota' + (n===1?'':'s') + ' de ' + installments.map(function(i){ return money(i.amount) + (i.dueDate ? ' (' + fmtDateOnlyEs(i.dueDate) + ')' : ''); }).join(' + ');
   }
+  document.getElementById('f-debtor-first-due').addEventListener('input', updateDebtorInstallmentsPreview);
   var debtorProductPriceMap = {};
   var debtorProductNamesLower = {};
   function refreshDebtorProductOptions(){
@@ -1815,6 +1853,8 @@
     var totalInput = document.getElementById('f-debtor-total');
     var instInput = document.getElementById('f-debtor-installments');
     var instField = document.getElementById('debtor-installments-field');
+    var firstDueInput = document.getElementById('f-debtor-first-due');
+    var firstDueField = document.getElementById('debtor-first-due-field');
     if (id){
       var d = Store.debts.find(function(x){ return x.id===id; });
       if (!d) return;
@@ -1828,6 +1868,10 @@
       totalInput.disabled = true;
       instInput.disabled = true;
       instField.style.opacity = '.6';
+      firstDueInput.value = '';
+      firstDueInput.disabled = true;
+      firstDueField.style.opacity = '.6';
+      firstDueField.title = 'Edita la fecha de cada cuota directamente en su tarjeta.';
     } else {
       document.getElementById('debtor-dialog-title').textContent = 'Nuevo deudor';
       document.getElementById('debtor-form-submit').textContent = 'Guardar deudor';
@@ -1835,6 +1879,10 @@
       totalInput.disabled = false;
       instInput.disabled = false;
       instField.style.opacity = '';
+      firstDueInput.value = todayISO();
+      firstDueInput.disabled = false;
+      firstDueField.style.opacity = '';
+      firstDueField.title = '';
       addDebtorItemRow();
     }
     updateDebtorInstallmentsPreview();
@@ -1865,7 +1913,8 @@
         await Store.updateDebt(editingDebtorId, {customerName:name, productName:productName, items:items, totalPrice:total});
         toast('Deudor actualizado');
       } else {
-        var installments = buildEvenInstallments(total, n);
+        var firstDue = document.getElementById('f-debtor-first-due').value || null;
+        var installments = buildEvenInstallments(total, n, firstDue);
         await Store.addDebt({customerName:name, productName:productName, items:items, totalPrice:total, installments:installments});
         toast('Deudor agregado');
       }
