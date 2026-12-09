@@ -1844,13 +1844,27 @@
     holder.appendChild(btn);
   }
 
+  async function toggleDebtSettled(d, chk){
+    var stats = debtInstallmentStats(d);
+    var markPaid = stats.balance > 0;
+    chk.disabled = true;
+    try{
+      var installments = (d.installments||[]).map(function(inst){
+        return Object.assign({}, inst, { paid: markPaid, paidAt: markPaid ? new Date().toISOString() : null });
+      });
+      await Store.updateDebt(d.id, {installments: installments});
+      toast(markPaid ? 'Deudor marcado como saldado' : 'Deudor marcado como pendiente');
+    } finally { chk.disabled = false; }
+  }
   function renderDebtorList(grid, list){
     var box = document.createElement('div'); box.className = 'plist';
     list.forEach(function(d){
       var stats = debtInstallmentStats(d);
       var row = document.createElement('div'); row.className = 'plist-row' + (stats.balance<=0 ? ' bought' : '');
-      var chk = document.createElement('div'); chk.className = 'plist-check' + (stats.balance<=0 ? ' done' : ''); chk.style.cursor = 'default';
+      var chk = document.createElement('button'); chk.type = 'button'; chk.className = 'plist-check' + (stats.balance<=0 ? ' done' : '');
+      chk.setAttribute('aria-label', stats.balance<=0 ? 'Marcar como pendiente' : 'Marcar como saldado');
       chk.textContent = stats.balance<=0 ? '✓' : '';
+      chk.addEventListener('click', function(){ toggleDebtSettled(d, chk); });
       var info = document.createElement('div');
       var nm = document.createElement('div'); nm.className = 'plist-name'; nm.textContent = d.customerName || '(sin nombre)';
       var itemsText = (d.items||[]).map(function(it){ return it.name; }).filter(Boolean).join(', ') || d.productName || '';
