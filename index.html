@@ -281,7 +281,10 @@
   .installment-chip input[type="checkbox"]{width:16px; height:16px; accent-color:var(--accent); flex-shrink:0;}
   .installment-chip.paid{background:var(--accent-weak); border-color:var(--accent); color:var(--accent-strong); text-decoration:line-through; text-decoration-color:var(--accent-strong); opacity:.85;}
   .installment-chip .inst-date{margin-left:auto; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); font-size:11px; padding:2px 4px; font-family:inherit; text-decoration:none; cursor:pointer;}
-  .installment-chip .inst-amount{margin-left:8px; font-variant-numeric:tabular-nums; font-weight:600; text-decoration:inherit;}
+  .installment-chip .inst-amount-input{margin-left:8px; width:82px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); font-size:11px; padding:2px 4px; font-family:inherit; font-variant-numeric:tabular-nums; font-weight:600; text-decoration:none; cursor:text;}
+  .plist-row.has-installments{border-bottom:none;}
+  .plist-installments{padding:0 14px 10px 52px; border-bottom:1px solid var(--border); background:var(--surface-alt);}
+  .plist-installments .debtor-installments{padding-top:4px;}
   .debtor-progress{display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); border-top:1px dashed var(--border); padding-top:10px;}
   .debtor-progress .balance{font-weight:700;}
   .debtor-progress .balance.settled{color:var(--accent-strong);}
@@ -1237,6 +1240,14 @@
       });
       await updateDebt(debt.id, {installments: installments});
     }
+    async function updateInstallmentAmount(debt, index, amount){
+      var installments = debt.installments.map(function(inst, i){
+        if (i !== index) return inst;
+        return Object.assign({}, inst, { amount: Math.max(0, Number(amount)||0) });
+      });
+      var newTotal = installments.reduce(function(a, inst){ return a + (Number(inst.amount)||0); }, 0);
+      await updateDebt(debt.id, {installments: installments, totalPrice: newTotal});
+    }
 
     async function addDispatch(data){
       var res = await sb.from('dispatches').insert({
@@ -1278,7 +1289,7 @@
       loadAll:loadAll, subscribeRealtime:subscribeRealtime, unsubscribeRealtime:unsubscribeRealtime, onChange:onChange,
       addProduct:addProduct, updateProduct:updateProduct, deleteProduct:deleteProduct, recordSale:recordSale, adjustStock:adjustStock,
       editSale:editSale, voidSale:voidSale,
-      addDebt:addDebt, updateDebt:updateDebt, deleteDebt:deleteDebt, toggleInstallment:toggleInstallment, updateInstallmentDate:updateInstallmentDate,
+      addDebt:addDebt, updateDebt:updateDebt, deleteDebt:deleteDebt, toggleInstallment:toggleInstallment, updateInstallmentDate:updateInstallmentDate, updateInstallmentAmount:updateInstallmentAmount,
       addDispatch:addDispatch, updateDispatch:updateDispatch, deleteDispatch:deleteDispatch,
       addPurchase:addPurchase, updatePurchase:updatePurchase, deletePurchase:deletePurchase,
       get purchases(){ return purchases; },
@@ -1748,6 +1759,36 @@
     });
     return { paid: paidAmount, total: totalAmount, balance: totalAmount - paidAmount };
   }
+  function buildInstallmentsWrap(d){
+    var instWrap = document.createElement('div'); instWrap.className = 'debtor-installments';
+    (d.installments||[]).forEach(function(inst, i){
+      var label = document.createElement('label'); label.className = 'installment-chip' + (inst.paid ? ' paid' : '');
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!inst.paid;
+      cb.addEventListener('change', async function(){
+        cb.disabled = true;
+        try{ await Store.toggleInstallment(d, i, cb.checked); }
+        finally { cb.disabled = false; }
+      });
+      var txt = document.createElement('span'); txt.textContent = 'Cuota ' + (i+1) + (inst.paid ? ' · pagada' : '');
+      var dateInput = document.createElement('input'); dateInput.type = 'date'; dateInput.className = 'inst-date'; dateInput.title = 'Fecha de vencimiento'; dateInput.value = inst.dueDate || '';
+      dateInput.addEventListener('click', function(ev){ ev.stopPropagation(); });
+      dateInput.addEventListener('change', async function(){
+        dateInput.disabled = true;
+        try{ await Store.updateInstallmentDate(d, i, dateInput.value); }
+        finally { dateInput.disabled = false; }
+      });
+      var amtInput = document.createElement('input'); amtInput.type = 'number'; amtInput.min = '0'; amtInput.step = '1'; amtInput.className = 'inst-amount-input'; amtInput.title = 'Monto de la cuota'; amtInput.value = Math.round(Number(inst.amount)||0);
+      amtInput.addEventListener('click', function(ev){ ev.stopPropagation(); });
+      amtInput.addEventListener('change', async function(){
+        amtInput.disabled = true;
+        try{ await Store.updateInstallmentAmount(d, i, amtInput.value); }
+        finally { amtInput.disabled = false; }
+      });
+      label.appendChild(cb); label.appendChild(txt); label.appendChild(dateInput); label.appendChild(amtInput);
+      instWrap.appendChild(label);
+    });
+    return instWrap;
+  }
   function renderDebtors(){
     var grid = document.getElementById('debtors-grid');
     var empty = document.getElementById('debtors-empty');
@@ -1791,28 +1832,7 @@
       head.appendChild(actions);
       card.appendChild(head);
 
-      var instWrap = document.createElement('div'); instWrap.className = 'debtor-installments';
-      (d.installments||[]).forEach(function(inst, i){
-        var label = document.createElement('label'); label.className = 'installment-chip' + (inst.paid ? ' paid' : '');
-        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!inst.paid;
-        cb.addEventListener('change', async function(){
-          cb.disabled = true;
-          try{ await Store.toggleInstallment(d, i, cb.checked); }
-          finally { cb.disabled = false; }
-        });
-        var txt = document.createElement('span'); txt.textContent = 'Cuota ' + (i+1) + (inst.paid ? ' · pagada' : '');
-        var dateInput = document.createElement('input'); dateInput.type = 'date'; dateInput.className = 'inst-date'; dateInput.title = 'Fecha de vencimiento'; dateInput.value = inst.dueDate || '';
-        dateInput.addEventListener('click', function(ev){ ev.stopPropagation(); });
-        dateInput.addEventListener('change', async function(){
-          dateInput.disabled = true;
-          try{ await Store.updateInstallmentDate(d, i, dateInput.value); }
-          finally { dateInput.disabled = false; }
-        });
-        var amt = document.createElement('span'); amt.className = 'inst-amount'; amt.textContent = money(inst.amount);
-        label.appendChild(cb); label.appendChild(txt); label.appendChild(dateInput); label.appendChild(amt);
-        instWrap.appendChild(label);
-      });
-      card.appendChild(instWrap);
+      card.appendChild(buildInstallmentsWrap(d));
 
       var progress = document.createElement('div'); progress.className = 'debtor-progress';
       var paidSpan = document.createElement('span'); paidSpan.textContent = 'Pagado: ' + money(stats.paid) + ' de ' + money(stats.total);
@@ -1860,7 +1880,8 @@
     var box = document.createElement('div'); box.className = 'plist';
     list.forEach(function(d){
       var stats = debtInstallmentStats(d);
-      var row = document.createElement('div'); row.className = 'plist-row' + (stats.balance<=0 ? ' bought' : '');
+      var hasInst = (d.installments||[]).length > 0;
+      var row = document.createElement('div'); row.className = 'plist-row' + (stats.balance<=0 ? ' bought' : '') + (hasInst ? ' has-installments' : '');
       var chk = document.createElement('button'); chk.type = 'button'; chk.className = 'plist-check' + (stats.balance<=0 ? ' done' : '');
       chk.setAttribute('aria-label', stats.balance<=0 ? 'Marcar como pendiente' : 'Marcar como saldado');
       chk.textContent = stats.balance<=0 ? '✓' : '';
@@ -1882,6 +1903,11 @@
       var dh = document.createElement('div'); renderDeleteDebtorControl(dh, d); acts.appendChild(dh);
       row.appendChild(chk); row.appendChild(info); row.appendChild(pr); row.appendChild(acts);
       box.appendChild(row);
+      if (hasInst){
+        var instHolder = document.createElement('div'); instHolder.className = 'plist-installments';
+        instHolder.appendChild(buildInstallmentsWrap(d));
+        box.appendChild(instHolder);
+      }
     });
     var totPending = list.reduce(function(a,d){ return a + Math.max(0, debtInstallmentStats(d).balance); }, 0);
     var foot = document.createElement('div'); foot.className = 'plist-total';
@@ -1935,7 +1961,7 @@
     var total = Number(document.getElementById('f-debtor-total').value)||0;
     var n = Math.max(1, parseInt(document.getElementById('f-debtor-installments').value,10)||1);
     if (editingDebtorId){
-      document.getElementById('debtor-installments-preview').textContent = 'El precio total y el número de cuotas no se pueden cambiar aquí (las cuotas ya pueden tener pagos). Elimina y crea uno nuevo si lo necesitas.';
+      document.getElementById('debtor-installments-preview').textContent = 'El número de cuotas no se puede cambiar aquí (ya pueden tener pagos). El monto de cada cuota se edita directamente en la tarjeta o lista del deudor.';
       return;
     }
     var firstDue = document.getElementById('f-debtor-first-due').value || null;
