@@ -1241,10 +1241,24 @@
       await updateDebt(debt.id, {installments: installments});
     }
     async function updateInstallmentAmount(debt, index, amount){
-      var installments = debt.installments.map(function(inst, i){
-        if (i !== index) return inst;
-        return Object.assign({}, inst, { amount: Math.max(0, Number(amount)||0) });
-      });
+      var installments = debt.installments.map(function(inst){ return Object.assign({}, inst); });
+      var newAmount = Math.max(0, Math.round(Number(amount)||0));
+      var oldAmount = Number(installments[index].amount)||0;
+      var delta = newAmount - oldAmount;
+      installments[index].amount = newAmount;
+      if (delta !== 0){
+        // Compensa la diferencia entre las demás cuotas no pagadas, para que el total se mantenga.
+        var otherIdx = installments.map(function(_, i){ return i; }).filter(function(i){ return i !== index && !installments[i].paid; });
+        if (otherIdx.length){
+          var remaining = -delta;
+          var base = Math.trunc(remaining / otherIdx.length);
+          var rem = remaining - base * otherIdx.length;
+          otherIdx.forEach(function(i, k){
+            var add = base + (k === otherIdx.length - 1 ? rem : 0);
+            installments[i].amount = Math.max(0, (Number(installments[i].amount)||0) + add);
+          });
+        }
+      }
       var newTotal = installments.reduce(function(a, inst){ return a + (Number(inst.amount)||0); }, 0);
       await updateDebt(debt.id, {installments: installments, totalPrice: newTotal});
     }
