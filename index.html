@@ -715,12 +715,11 @@
     <div class="dialog-body">
       <div class="field"><label>Stock actual</label><input type="text" id="stock-current" disabled></div>
       <div class="field">
-        <label for="f-stock-delta">Cantidad a sumar o restar</label>
-        <input type="number" id="f-stock-delta" step="1" placeholder="Ej: 10 o -2" required>
-        <div class="field-hint">Usa un número positivo para reponer y negativo para descontar (merma, daño, etc).</div>
+        <label for="f-stock-new">Nuevo stock</label>
+        <input type="number" id="f-stock-new" min="0" step="1" required placeholder="0">
+        <div class="field-hint" id="stock-delta-hint">Escribe la cantidad exacta que quieres que quede en stock.</div>
       </div>
-      <div class="field"><label>Nuevo stock resultante</label><input type="text" id="stock-preview" disabled></div>
-      <div class="field-error" id="stock-form-error">El stock no puede quedar en negativo.</div>
+      <div class="field-error" id="stock-form-error">Ingresa un número válido (0 o más).</div>
     </div>
     <div class="dialog-foot">
       <button type="button" class="btn btn-ghost" data-close-dialog="stock-dialog">Cancelar</button>
@@ -2717,28 +2716,31 @@
     if (!p) return;
     document.getElementById('stock-dialog-sub').textContent = p.name;
     document.getElementById('stock-current').value = num(p.stock) + ' unidades';
-    document.getElementById('f-stock-delta').value = '';
-    document.getElementById('stock-preview').value = num(p.stock) + ' unidades';
+    document.getElementById('f-stock-new').value = Number(p.stock)||0;
+    document.getElementById('stock-delta-hint').textContent = 'Escribe la cantidad exacta que quieres que quede en stock.';
     document.getElementById('stock-form-error').classList.remove('show');
     openDialog('stock-dialog');
-    setTimeout(function(){ document.getElementById('f-stock-delta').focus(); }, 50);
+    setTimeout(function(){ var el = document.getElementById('f-stock-new'); el.focus(); el.select(); }, 50);
   }
-  document.getElementById('f-stock-delta').addEventListener('input', function(){
+  document.getElementById('f-stock-new').addEventListener('input', function(){
     var p = Store.products.find(function(x){ return x.id===adjustingProductId; });
+    var hint = document.getElementById('stock-delta-hint');
     if (!p) return;
-    var delta = Number(document.getElementById('f-stock-delta').value) || 0;
-    var next = (Number(p.stock)||0) + delta;
-    document.getElementById('stock-preview').value = num(Math.max(0,next)) + ' unidades' + (next<0 ? ' (ajustado a 0)' : '');
+    var val = document.getElementById('f-stock-new').value;
+    if (val === ''){ hint.textContent = 'Escribe la cantidad exacta que quieres que quede en stock.'; return; }
+    var delta = Number(val) - (Number(p.stock)||0);
+    hint.textContent = delta === 0 ? 'Sin cambios respecto al stock actual.' : (delta > 0 ? ('Repone +' + num(delta) + ' unidades.') : ('Descuenta ' + num(Math.abs(delta)) + ' unidades.'));
   });
   document.getElementById('stock-form').addEventListener('submit', async function(e){
     e.preventDefault();
     var p = Store.products.find(function(x){ return x.id===adjustingProductId; });
     if (!p) return;
-    var delta = Number(document.getElementById('f-stock-delta').value);
-    if (!delta){ document.getElementById('stock-form-error').classList.add('show'); return; }
+    var newStock = Number(document.getElementById('f-stock-new').value);
+    if (isNaN(newStock) || newStock < 0){ document.getElementById('stock-form-error').classList.add('show'); return; }
     document.getElementById('stock-form-error').classList.remove('show');
-    await Store.adjustStock(p, delta);
-    toast(delta>0 ? 'Stock repuesto' : 'Stock descontado');
+    var delta = newStock - (Number(p.stock)||0);
+    await Store.updateProduct(p.id, {stock: Math.round(newStock)});
+    toast(delta === 0 ? 'Stock guardado' : (delta > 0 ? 'Stock repuesto' : 'Stock descontado'));
     closeDialog('stock-dialog');
   });
 
