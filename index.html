@@ -1971,16 +1971,73 @@
     }
     return out;
   }
+  // Al cambiar el total o el n° de cuotas de un deudor existente, conserva las cuotas
+  // ya pagadas tal cual (nunca se tocan) y reparte el resto del nuevo total entre las que faltan.
+  function rebuildInstallmentsPreservingPaid(oldInstallments, newTotal, newCount, firstDue){
+    oldInstallments = oldInstallments || [];
+    newCount = Math.max(1, parseInt(newCount,10)||1);
+    newTotal = Math.max(0, Number(newTotal)||0);
+    var out = new Array(newCount).fill(null);
+    var paidSum = 0;
+    for (var i=0;i<newCount;i++){
+      if (oldInstallments[i] && oldInstallments[i].paid){
+        out[i] = Object.assign({}, oldInstallments[i]);
+        paidSum += Number(out[i].amount)||0;
+      }
+    }
+    // Si se reduce el n° de cuotas por debajo de cuotas ya pagadas, igual se conservan (se agregan al final).
+    for (var j=newCount; j<oldInstallments.length; j++){
+      if (oldInstallments[j] && oldInstallments[j].paid){
+        out.push(Object.assign({}, oldInstallments[j]));
+        paidSum += Number(oldInstallments[j].amount)||0;
+      }
+    }
+    var remaining = Math.max(0, newTotal - paidSum);
+    var unpaidIdx = out.map(function(_,i){ return i; }).filter(function(i){ return out[i] === null; });
+    if (!unpaidIdx.length){
+      if (remaining > 0) out.push({ amount: remaining, paid:false, paidAt:null, dueDate: firstDue || null });
+      return out;
+    }
+    var n = unpaidIdx.length;
+    var base = Math.floor(remaining / n);
+    var rem = remaining - base * n;
+    unpaidIdx.forEach(function(i, k){
+      var amount = base + (k === unpaidIdx.length-1 ? rem : 0);
+      var prevDue = oldInstallments[i] && oldInstallments[i].dueDate;
+      out[i] = { amount: amount, paid:false, paidAt:null, dueDate: prevDue || (firstDue ? addMonthsISO(firstDue, i) : null) };
+    });
+    return out;
+  }
+  // Corre las fechas de vencimiento de las cuotas sin pagar a partir de la nueva primera fecha,
+  // sin tocar montos ni las cuotas ya pagadas.
+  function applyNewFirstDueToUnpaid(installments, firstDue){
+    var k = 0;
+    return (installments||[]).map(function(inst){
+      if (inst.paid) return inst;
+      var dueDate = addMonthsISO(firstDue, k);
+      k++;
+      return Object.assign({}, inst, { dueDate: dueDate });
+    });
+  }
   function updateDebtorInstallmentsPreview(){
     var total = Number(document.getElementById('f-debtor-total').value)||0;
     var n = Math.max(1, parseInt(document.getElementById('f-debtor-installments').value,10)||1);
+    var hint = document.getElementById('debtor-installments-preview');
     if (editingDebtorId){
-      document.getElementById('debtor-installments-preview').textContent = 'El número de cuotas no se puede cambiar aquí (ya pueden tener pagos). El monto de cada cuota se edita directamente en la tarjeta o lista del deudor.';
+      var d = Store.debts.find(function(x){ return x.id === editingDebtorId; });
+      var oldInst = (d && d.installments) || [];
+      var paidCount = oldInst.filter(function(i){ return i.paid; }).length;
+      var paidSum = oldInst.filter(function(i){ return i.paid; }).reduce(function(a,i){ return a + (Number(i.amount)||0); }, 0);
+      if (paidCount){
+        hint.textContent = 'Ya pagado: ' + money(paidSum) + ' en ' + paidCount + (paidCount===1 ? ' cuota' : ' cuotas') + '. Al guardar, el resto (' + money(Math.max(0, total - paidSum)) + ') se reparte en las cuotas sin pagar.';
+      } else {
+        hint.textContent = 'Al guardar, se reparte ' + money(total) + ' en ' + n + ' cuota' + (n===1?'':'s') + '.';
+      }
       return;
     }
     var firstDue = document.getElementById('f-debtor-first-due').value || null;
     var installments = buildEvenInstallments(total, n, firstDue);
-    document.getElementById('debtor-installments-preview').textContent =
+    hint.textContent =
       n + ' cuota' + (n===1?'':'s') + ' de ' + installments.map(function(i){ return money(i.amount) + (i.dueDate ? ' (' + fmtDateOnlyEs(i.dueDate) + ')' : ''); }).join(' + ');
   }
   document.getElementById('f-debtor-first-due').addEventListener('input', updateDebtorInstallmentsPreview);
@@ -2039,10 +2096,11 @@
     return items;
   }
   function recomputeDebtorTotal(){
+    if (editingDebtorId){ updateDebtorInstallmentsPreview(); return; }
     var items = collectDebtorItems();
     var sum = items.reduce(function(a,it){ return a + (Number(it.price)||0); }, 0);
     document.getElementById('f-debtor-total').value = sum || '';
-    if (!editingDebtorId) updateDebtorInstallmentsPreview();
+    updateDebtorInstallmentsPreview();
   }
   function openDebtorDialog(id){
     editingDebtorId = id || null;
@@ -2065,13 +2123,13 @@
       else { addDebtorItemRow(d.productName, d.totalPrice); }
       totalInput.value = d.totalPrice != null ? d.totalPrice : '';
       instInput.value = (d.installments||[]).length || 1;
-      totalInput.disabled = true;
-      instInput.disabled = true;
-      instField.style.opacity = '.6';
-      firstDueInput.value = '';
-      firstDueInput.disabled = true;
-      firstDueField.style.opacity = '.6';
-      firstDueField.title = 'Edita la fecha de cada cuota directamente en su tarjeta.';
+      totalInput.disabled = false;
+      instInput.disabled = false;
+      instField.style.opacity = '';
+      firstDueInput.value = (d.installments && d.installments[0] && d.installments[0].dueDate) || '';
+      firstDueInput.disabled = false;
+      firstDueField.style.opacity = '';
+      firstDueField.title = '';
     } else {
       document.getElementById('debtor-dialog-title').textContent = 'Nuevo deudor';
       document.getElementById('debtor-form-submit').textContent = 'Guardar deudor';
@@ -2110,7 +2168,23 @@
     var btn = document.getElementById('debtor-form-submit'); btn.disabled = true;
     try{
       if (editingDebtorId){
-        await Store.updateDebt(editingDebtorId, {customerName:name, productName:productName, items:items, totalPrice:total});
+        var existing = Store.debts.find(function(x){ return x.id === editingDebtorId; });
+        var patch = {customerName:name, productName:productName, items:items, totalPrice:total};
+        if (existing){
+          var oldInst = existing.installments || [];
+          var originalTotal = Math.round(Number(existing.totalPrice)||0);
+          var originalCount = oldInst.length;
+          var editFirstDue = document.getElementById('f-debtor-first-due').value || null;
+          var originalFirstDue = (oldInst[0] && oldInst[0].dueDate) || null;
+          if (Math.round(total) !== originalTotal || n !== originalCount){
+            // Cambió el precio total o el n° de cuotas: recalcula, conservando las ya pagadas.
+            patch.installments = rebuildInstallmentsPreservingPaid(oldInst, total, n, editFirstDue);
+          } else if (editFirstDue && editFirstDue !== originalFirstDue){
+            // Solo cambió la fecha: corre las fechas de las cuotas sin pagar, sin tocar montos.
+            patch.installments = applyNewFirstDueToUnpaid(oldInst, editFirstDue);
+          }
+        }
+        await Store.updateDebt(editingDebtorId, patch);
         toast('Deudor actualizado');
       } else {
         var firstDue = document.getElementById('f-debtor-first-due').value || null;
