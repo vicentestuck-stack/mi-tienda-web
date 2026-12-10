@@ -642,25 +642,54 @@
 
   <section class="view" id="view-decant">
     <div class="toolbar">
-      <div class="search-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input type="text" id="decant-search" placeholder="Buscar por perfume o comprador…">
+      <div class="view-toggle" role="group" aria-label="Sección decant">
+        <button type="button" id="decant-section-productos">Perfumes</button>
+        <button type="button" id="decant-section-ventas">Ventas</button>
       </div>
-      <div class="view-toggle" role="group" aria-label="Vista">
-        <button type="button" id="decant-view-cards" aria-label="Vista tarjetas" title="Tarjetas"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
-        <button type="button" id="decant-view-list" aria-label="Vista lista" title="Lista"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></button>
-      </div>
-      <button class="btn btn-primary btn-sm" id="btn-new-decant">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        Nuevo decant
-      </button>
     </div>
-    <div id="decants-grid" class="debtors-grid"></div>
-    <div class="empty-state" id="decants-empty" style="display:none;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2h6"/><path d="M10 2v5.5L5.5 15a3 3 0 0 0 2.6 4.5h7.8a3 3 0 0 0 2.6-4.5L14 7.5V2"/><path d="M8.5 14h7"/></svg>
-      <h3>Todavía no tienes decants</h3>
-      <p>Anota qué perfume vas a fraccionar, su costo, cuántas botellas saldrán y a quién se las vendes.</p>
-      <button class="btn btn-primary btn-sm" id="btn-empty-new-decant">Agregar decant</button>
+
+    <div id="decant-products-section">
+      <div class="toolbar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" id="decant-product-search" placeholder="Buscar por perfume…">
+        </div>
+        <button class="btn btn-primary btn-sm" id="btn-new-decant-product">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Agregar perfume
+        </button>
+      </div>
+      <div id="decant-products-grid" class="debtors-grid"></div>
+      <div class="empty-state" id="decant-products-empty" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2h6"/><path d="M10 2v5.5L5.5 15a3 3 0 0 0 2.6 4.5h7.8a3 3 0 0 0 2.6-4.5L14 7.5V2"/><path d="M8.5 14h7"/></svg>
+        <h3>Todavía no tienes perfumes para decant</h3>
+        <p>Anota el costo del frasco, cuántas botellas vas a sacar, los ml de cada una y a qué precio las venderás.</p>
+        <button class="btn btn-primary btn-sm" id="btn-empty-new-decant-product">Agregar perfume</button>
+      </div>
+    </div>
+
+    <div id="decant-sales-section" style="display:none;">
+      <div class="toolbar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" id="decant-sale-search" placeholder="Buscar por comprador o perfume…">
+        </div>
+        <div class="view-toggle" role="group" aria-label="Vista">
+          <button type="button" id="decant-sale-view-cards" aria-label="Vista tarjetas" title="Tarjetas"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+          <button type="button" id="decant-sale-view-list" aria-label="Vista lista" title="Lista"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></button>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btn-new-decant-sale">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Nueva venta
+        </button>
+      </div>
+      <div id="decant-sales-grid" class="debtors-grid"></div>
+      <div class="empty-state" id="decant-sales-empty" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2h6"/><path d="M10 2v5.5L5.5 15a3 3 0 0 0 2.6 4.5h7.8a3 3 0 0 0 2.6-4.5L14 7.5V2"/><path d="M8.5 14h7"/></svg>
+        <h3>Todavía no tienes ventas de decant</h3>
+        <p>Anota quién compra, qué botellas lleva (pueden ser de distintos perfumes) y cómo paga.</p>
+        <button class="btn btn-primary btn-sm" id="btn-empty-new-decant-sale">Agregar venta</button>
+      </div>
     </div>
   </section>
 
@@ -971,65 +1000,107 @@
   </form>
 </dialog>
 
-<!-- Decant modal (create / edit) -->
-<dialog id="decant-dialog">
-  <form id="decant-form">
+<!-- Decant product modal (create / edit) -->
+<dialog id="decant-product-dialog">
+  <form id="decant-product-form">
     <div class="dialog-head">
       <div>
-        <h2 id="decant-dialog-title">Nuevo decant</h2>
-        <p>Anota el frasco a fraccionar, su costo y a quién se lo vendes.</p>
+        <h2 id="decant-product-dialog-title">Nuevo perfume para decant</h2>
+        <p>Costo del frasco, cuántas botellas saldrán y a qué precio se venderá cada una.</p>
       </div>
-      <button type="button" class="dialog-close" data-close-dialog="decant-dialog" aria-label="Cerrar">
+      <button type="button" class="dialog-close" data-close-dialog="decant-product-dialog" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <div class="dialog-body">
       <div class="field">
-        <label for="f-decant-perfume">Perfume</label>
-        <input type="text" id="f-decant-perfume" required placeholder="Ej: Dior Sauvage 100ml">
+        <label for="f-dp-perfume">Perfume</label>
+        <input type="text" id="f-dp-perfume" required placeholder="Ej: Dior Sauvage 100ml">
       </div>
       <div class="field-row">
         <div class="field">
-          <label for="f-decant-cost">Costo del frasco</label>
-          <input type="number" id="f-decant-cost" min="0" step="1" required placeholder="0">
+          <label for="f-dp-cost">Costo del frasco</label>
+          <input type="number" id="f-dp-cost" min="0" step="1" required placeholder="0">
         </div>
         <div class="field">
-          <label for="f-decant-bottles">Botellas a sacar</label>
-          <input type="number" id="f-decant-bottles" min="1" step="1" required placeholder="Ej: 5">
+          <label for="f-dp-bottles">Botellas a sacar</label>
+          <input type="number" id="f-dp-bottles" min="1" step="1" required placeholder="Ej: 5">
         </div>
-      </div>
-      <div class="field">
-        <label for="f-decant-saleprice">Precio de venta por botella</label>
-        <input type="number" id="f-decant-saleprice" min="0" step="1" required placeholder="0">
-      </div>
-      <div class="field">
-        <label for="f-decant-buyer">Nombre del comprador (opcional)</label>
-        <input type="text" id="f-decant-buyer" placeholder="Ej: Ana Pérez">
       </div>
       <div class="field-row">
         <div class="field">
-          <label for="f-decant-total">Total a cobrar</label>
-          <input type="number" id="f-decant-total" min="0" step="1" required placeholder="0">
+          <label for="f-dp-ml">ML por botella (opcional)</label>
+          <input type="number" id="f-dp-ml" min="0" step="1" placeholder="Ej: 10">
         </div>
-        <div class="field" id="decant-installments-field">
-          <label for="f-decant-installments">Número de cuotas</label>
-          <input type="number" id="f-decant-installments" min="1" step="1" value="1" required>
+        <div class="field">
+          <label for="f-dp-saleprice">Precio de venta por botella</label>
+          <input type="number" id="f-dp-saleprice" min="0" step="1" required placeholder="0">
         </div>
       </div>
-      <div class="field" id="decant-first-due-field">
-        <label for="f-decant-first-due">Fecha de pago (opcional)</label>
-        <input type="date" id="f-decant-first-due">
-      </div>
-      <div class="field-hint" id="decant-installments-preview"></div>
+      <div class="field-hint" id="decant-product-preview"></div>
       <div class="field">
-        <label for="f-decant-notes">Notas (opcional)</label>
-        <textarea id="f-decant-notes" rows="2" placeholder="Cualquier otro detalle…"></textarea>
+        <label for="f-dp-notes">Notas (opcional)</label>
+        <textarea id="f-dp-notes" rows="2" placeholder="Cualquier otro detalle…"></textarea>
       </div>
-      <div class="field-error" id="decant-form-error">Revisa los campos marcados.</div>
+      <div class="field-error" id="decant-product-form-error">Revisa los campos marcados.</div>
     </div>
     <div class="dialog-foot">
-      <button type="button" class="btn btn-ghost" data-close-dialog="decant-dialog">Cancelar</button>
-      <button type="submit" class="btn btn-primary" id="decant-form-submit">Guardar decant</button>
+      <button type="button" class="btn btn-ghost" data-close-dialog="decant-product-dialog">Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="decant-product-form-submit">Guardar perfume</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Decant sale modal (create / edit) -->
+<dialog id="decant-sale-dialog">
+  <form id="decant-sale-form">
+    <div class="dialog-head">
+      <div>
+        <h2 id="decant-sale-dialog-title">Nueva venta de decant</h2>
+        <p>Quién compra, qué botellas lleva (pueden ser de distintos perfumes) y cómo paga.</p>
+      </div>
+      <button type="button" class="dialog-close" data-close-dialog="decant-sale-dialog" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label for="f-ds-buyer">Comprador</label>
+        <input type="text" id="f-ds-buyer" required placeholder="Ej: Ana Pérez">
+      </div>
+      <div class="field">
+        <label>Botellas que compra</label>
+        <div id="decant-sale-items" class="dispatch-items"></div>
+        <datalist id="decant-product-options"></datalist>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-add-decant-sale-item" style="margin-top:8px;">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Agregar botella
+        </button>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="f-ds-total">Total a cobrar</label>
+          <input type="number" id="f-ds-total" min="0" step="1" required placeholder="0">
+        </div>
+        <div class="field" id="decant-sale-installments-field">
+          <label for="f-ds-installments">Número de cuotas</label>
+          <input type="number" id="f-ds-installments" min="1" step="1" value="1" required>
+        </div>
+      </div>
+      <div class="field" id="decant-sale-first-due-field">
+        <label for="f-ds-first-due">Fecha de pago (opcional)</label>
+        <input type="date" id="f-ds-first-due">
+      </div>
+      <div class="field-hint" id="decant-sale-installments-preview"></div>
+      <div class="field">
+        <label for="f-ds-notes">Notas (opcional)</label>
+        <textarea id="f-ds-notes" rows="2" placeholder="Cualquier otro detalle…"></textarea>
+      </div>
+      <div class="field-error" id="decant-sale-form-error">Revisa los campos marcados.</div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-ghost" data-close-dialog="decant-sale-dialog">Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="decant-sale-form-submit">Guardar venta</button>
     </div>
   </form>
 </dialog>
@@ -1142,7 +1213,8 @@
     var debts = [];
     var dispatches = [];
     var purchases = [];
-    var decants = [];
+    var decantProducts = [];
+    var decantSales = [];
     var listeners = [];
     var ready = false;
     var loadError = null;
@@ -1169,8 +1241,11 @@
     function mapPurchase(row){
       return { id:row.id, productName:row.product_name||'', price:Number(row.price)||0, customerName:row.customer_name||'', bought:!!row.bought, source:row.source||'manual', productId:row.product_id||null, createdAt:row.created_at };
     }
-    function mapDecant(row){
-      return { id:row.id, perfumeName:row.perfume_name||'', cost:Number(row.cost)||0, bottleCount:Number(row.bottle_count)||1, salePrice:Number(row.sale_price)||0, buyerName:row.buyer_name||'', totalPrice:Number(row.total_price)||0, installments: Array.isArray(row.installments)?row.installments:[], notes:row.notes||'', createdAt: row.created_at };
+    function mapDecantProduct(row){
+      return { id:row.id, perfumeName:row.perfume_name||'', cost:Number(row.cost)||0, bottleCount:Number(row.bottle_count)||1, mlPerBottle: row.ml_per_bottle!=null?Number(row.ml_per_bottle):null, salePrice:Number(row.sale_price)||0, notes:row.notes||'', createdAt: row.created_at };
+    }
+    function mapDecantSale(row){
+      return { id:row.id, buyerName:row.buyer_name||'', items: Array.isArray(row.items)?row.items:[], totalPrice:Number(row.total_price)||0, installments: Array.isArray(row.installments)?row.installments:[], notes:row.notes||'', createdAt: row.created_at };
     }
     function fetchAll(){
       return Promise.all([
@@ -1179,7 +1254,8 @@
         sb.from('debts').select('*').order('created_at', {ascending:false}),
         sb.from('dispatches').select('*').order('created_at', {ascending:false}),
         sb.from('purchases').select('*').order('created_at', {ascending:false}),
-        sb.from('decants').select('*').order('created_at', {ascending:false})
+        sb.from('decant_products').select('*').order('created_at', {ascending:false}),
+        sb.from('decant_sales').select('*').order('created_at', {ascending:false})
       ]);
     }
     function isAuthError(r){
@@ -1209,13 +1285,14 @@
       }
       if (rs.some(function(r){ return r && r.error; })){ loadError = 'net'; notify(); return; }
       loadError = null;
-      var pr = rs[0], sr = rs[1], dr = rs[2], xr = rs[3], ur = rs[4], cr = rs[5];
+      var pr = rs[0], sr = rs[1], dr = rs[2], xr = rs[3], ur = rs[4], cpr = rs[5], csr = rs[6];
       purchases = (ur.data||[]).map(mapPurchase);
       products = (pr.data||[]).map(mapProduct);
       sales = (sr.data||[]).map(mapSale);
       debts = (dr.data||[]).map(mapDebt);
       dispatches = (xr.data||[]).map(mapDispatch);
-      decants = (cr.data||[]).map(mapDecant);
+      decantProducts = (cpr.data||[]).map(mapDecantProduct);
+      decantSales = (csr.data||[]).map(mapDecantSale);
       notify();
     }
 
@@ -1227,12 +1304,13 @@
         .on('postgres_changes', {event:'*', schema:'public', table:'debts'}, function(){ loadAll(); })
         .on('postgres_changes', {event:'*', schema:'public', table:'dispatches'}, function(){ loadAll(); })
         .on('postgres_changes', {event:'*', schema:'public', table:'purchases'}, function(){ loadAll(); })
-        .on('postgres_changes', {event:'*', schema:'public', table:'decants'}, function(){ loadAll(); })
+        .on('postgres_changes', {event:'*', schema:'public', table:'decant_products'}, function(){ loadAll(); })
+        .on('postgres_changes', {event:'*', schema:'public', table:'decant_sales'}, function(){ loadAll(); })
         .subscribe();
     }
     function unsubscribeRealtime(){
       if (channel){ sb.removeChannel(channel); channel = null; }
-      products = []; sales = []; debts = []; dispatches = []; purchases = []; decants = []; ready = false;
+      products = []; sales = []; debts = []; dispatches = []; purchases = []; decantProducts = []; decantSales = []; ready = false;
     }
 
     async function addProduct(data){
@@ -1393,46 +1471,66 @@
       if (res.error) throw res.error;
     }
 
-    async function addDecant(data){
-      var res = await sb.from('decants').insert({
-        perfume_name: up(data.perfumeName), cost: data.cost, bottle_count: data.bottleCount, sale_price: data.salePrice,
-        buyer_name: up(data.buyerName)||null, total_price: data.totalPrice, installments: data.installments||[], notes: data.notes||null
+    async function addDecantProduct(data){
+      var res = await sb.from('decant_products').insert({
+        perfume_name: up(data.perfumeName), cost: data.cost, bottle_count: data.bottleCount, ml_per_bottle: data.mlPerBottle,
+        sale_price: data.salePrice, notes: data.notes||null
       });
       if (res.error) throw res.error;
     }
-    async function updateDecant(id, data){
+    async function updateDecantProduct(id, data){
       var patch = {};
       if (data.perfumeName!==undefined) patch.perfume_name = up(data.perfumeName);
       if (data.cost!==undefined) patch.cost = data.cost;
       if (data.bottleCount!==undefined) patch.bottle_count = data.bottleCount;
+      if (data.mlPerBottle!==undefined) patch.ml_per_bottle = data.mlPerBottle;
       if (data.salePrice!==undefined) patch.sale_price = data.salePrice;
+      if (data.notes!==undefined) patch.notes = data.notes||null;
+      var res = await sb.from('decant_products').update(patch).eq('id', id);
+      if (res.error) throw res.error;
+    }
+    async function deleteDecantProduct(id){
+      var res = await sb.from('decant_products').delete().eq('id', id);
+      if (res.error) throw res.error;
+    }
+
+    async function addDecantSale(data){
+      var res = await sb.from('decant_sales').insert({
+        buyer_name: up(data.buyerName)||null, items: data.items||[], total_price: data.totalPrice,
+        installments: data.installments||[], notes: data.notes||null
+      });
+      if (res.error) throw res.error;
+    }
+    async function updateDecantSale(id, data){
+      var patch = {};
       if (data.buyerName!==undefined) patch.buyer_name = up(data.buyerName)||null;
+      if (data.items!==undefined) patch.items = data.items;
       if (data.totalPrice!==undefined) patch.total_price = data.totalPrice;
       if (data.installments!==undefined) patch.installments = data.installments;
       if (data.notes!==undefined) patch.notes = data.notes||null;
-      var res = await sb.from('decants').update(patch).eq('id', id);
+      var res = await sb.from('decant_sales').update(patch).eq('id', id);
       if (res.error) throw res.error;
     }
-    async function deleteDecant(id){
-      var res = await sb.from('decants').delete().eq('id', id);
+    async function deleteDecantSale(id){
+      var res = await sb.from('decant_sales').delete().eq('id', id);
       if (res.error) throw res.error;
     }
-    async function toggleDecantInstallment(decant, index, paid){
-      var installments = decant.installments.map(function(inst, i){
+    async function toggleDecantSaleInstallment(sale, index, paid){
+      var installments = sale.installments.map(function(inst, i){
         if (i !== index) return inst;
         return Object.assign({}, inst, { paid: paid, paidAt: paid ? new Date().toISOString() : null });
       });
-      await updateDecant(decant.id, {installments: installments});
+      await updateDecantSale(sale.id, {installments: installments});
     }
-    async function updateDecantInstallmentDate(decant, index, dueDate){
-      var installments = decant.installments.map(function(inst, i){
+    async function updateDecantSaleInstallmentDate(sale, index, dueDate){
+      var installments = sale.installments.map(function(inst, i){
         if (i !== index) return inst;
         return Object.assign({}, inst, { dueDate: dueDate || null });
       });
-      await updateDecant(decant.id, {installments: installments});
+      await updateDecantSale(sale.id, {installments: installments});
     }
-    async function updateDecantInstallmentAmount(decant, index, amount){
-      var installments = decant.installments.map(function(inst){ return Object.assign({}, inst); });
+    async function updateDecantSaleInstallmentAmount(sale, index, amount){
+      var installments = sale.installments.map(function(inst){ return Object.assign({}, inst); });
       var newAmount = Math.max(0, Math.round(Number(amount)||0));
       var oldAmount = Number(installments[index].amount)||0;
       var delta = newAmount - oldAmount;
@@ -1450,7 +1548,7 @@
         }
       }
       var newTotal = installments.reduce(function(a, inst){ return a + (Number(inst.amount)||0); }, 0);
-      await updateDecant(decant.id, {installments: installments, totalPrice: newTotal});
+      await updateDecantSale(sale.id, {installments: installments, totalPrice: newTotal});
     }
 
     return {
@@ -1460,14 +1558,18 @@
       addDebt:addDebt, updateDebt:updateDebt, deleteDebt:deleteDebt, toggleInstallment:toggleInstallment, updateInstallmentDate:updateInstallmentDate, updateInstallmentAmount:updateInstallmentAmount,
       addDispatch:addDispatch, updateDispatch:updateDispatch, deleteDispatch:deleteDispatch,
       addPurchase:addPurchase, updatePurchase:updatePurchase, deletePurchase:deletePurchase,
-      addDecant:addDecant, updateDecant:updateDecant, deleteDecant:deleteDecant, toggleDecantInstallment:toggleDecantInstallment, updateDecantInstallmentDate:updateDecantInstallmentDate, updateDecantInstallmentAmount:updateDecantInstallmentAmount,
+      addDecantProduct:addDecantProduct, updateDecantProduct:updateDecantProduct, deleteDecantProduct:deleteDecantProduct,
+      addDecantSale:addDecantSale, updateDecantSale:updateDecantSale, deleteDecantSale:deleteDecantSale,
+      toggleDecantSaleInstallment:toggleDecantSaleInstallment, updateDecantSaleInstallmentDate:updateDecantSaleInstallmentDate, updateDecantSaleInstallmentAmount:updateDecantSaleInstallmentAmount,
       get purchases(){ return purchases; },
-      get products(){ return products; }, get sales(){ return sales; }, get debts(){ return debts; }, get dispatches(){ return dispatches; }, get decants(){ return decants; }, get ready(){ return ready; }, get loadError(){ return loadError; }
+      get products(){ return products; }, get sales(){ return sales; }, get debts(){ return debts; }, get dispatches(){ return dispatches; },
+      get decantProducts(){ return decantProducts; }, get decantSales(){ return decantSales; },
+      get ready(){ return ready; }, get loadError(){ return loadError; }
     };
   })();
 
   /* ============ app state ============ */
-  var state = { pricelistSearch:'', productSearch:'', salesSearch:'', debtorSearch:'', debtorView:(function(){ try{ return localStorage.getItem('debtorView')||'cards'; }catch(e){ return 'cards'; } })(), dispatchSearch:'', dispatchView:(function(){ try{ return localStorage.getItem('dispatchView')||'cards'; }catch(e){ return 'cards'; } })(), purchaseSearch:'', purchaseFilter:'pending', purchaseView:(function(){ try{ return localStorage.getItem('purchaseView')||'cards'; }catch(e){ return 'cards'; } })(), decantSearch:'', decantView:(function(){ try{ return localStorage.getItem('decantView')||'cards'; }catch(e){ return 'cards'; } })(), activeTab:'productos', brandFilter:'', productSort:'brand', informesPeriod:(function(){ try{ return localStorage.getItem('informesPeriod')||'day'; }catch(e){ return 'day'; } })() };
+  var state = { pricelistSearch:'', productSearch:'', salesSearch:'', debtorSearch:'', debtorView:(function(){ try{ return localStorage.getItem('debtorView')||'cards'; }catch(e){ return 'cards'; } })(), dispatchSearch:'', dispatchView:(function(){ try{ return localStorage.getItem('dispatchView')||'cards'; }catch(e){ return 'cards'; } })(), purchaseSearch:'', purchaseFilter:'pending', purchaseView:(function(){ try{ return localStorage.getItem('purchaseView')||'cards'; }catch(e){ return 'cards'; } })(), decantSection:(function(){ try{ return localStorage.getItem('decantSection')||'productos'; }catch(e){ return 'productos'; } })(), decantProductSearch:'', decantSaleSearch:'', decantSaleView:(function(){ try{ return localStorage.getItem('decantSaleView')||'cards'; }catch(e){ return 'cards'; } })(), activeTab:'productos', brandFilter:'', productSort:'brand', informesPeriod:(function(){ try{ return localStorage.getItem('informesPeriod')||'day'; }catch(e){ return 'day'; } })() };
 
   /* ============ dialog helpers ============ */
   function openDialog(id){ document.getElementById(id).showModal(); }
@@ -1521,7 +1623,7 @@
     document.getElementById('stat-lowstock').textContent = num(lowStock.length);
     document.getElementById('stat-lowstock-sub').textContent = lowStock.length>0 ? 'revisa su reposición' : 'todo en buen nivel';
 
-    renderInformes(); renderPriceList(); renderProducts(); renderSales(); renderDebtors(); renderDispatches(); renderPurchases(); renderDecants(); renderSyncPill();
+    renderInformes(); renderPriceList(); renderProducts(); renderSales(); renderDebtors(); renderDispatches(); renderPurchases(); renderDecantProducts(); renderDecantSales(); renderSyncPill();
   }
   function periodRange(period){
     var now = new Date();
@@ -3337,23 +3439,199 @@
   }
   document.getElementById('btn-signout').addEventListener('click', async function(){ await Auth.signOut(); });
 
-  /* ============ render: decant ============ */
-  function decantInstallmentStats(decant){
+  /* ============ render: decant (perfumes + ventas) ============ */
+  function setDecantSection(v){
+    state.decantSection = v;
+    try{ localStorage.setItem('decantSection', v); }catch(e){}
+    document.getElementById('decant-section-productos').classList.toggle('active', v !== 'ventas');
+    document.getElementById('decant-section-ventas').classList.toggle('active', v === 'ventas');
+    document.getElementById('decant-products-section').style.display = v === 'ventas' ? 'none' : '';
+    document.getElementById('decant-sales-section').style.display = v === 'ventas' ? '' : 'none';
+  }
+  document.getElementById('decant-section-productos').addEventListener('click', function(){ setDecantSection('productos'); });
+  document.getElementById('decant-section-ventas').addEventListener('click', function(){ setDecantSection('ventas'); });
+
+  function decantProductStats(dp){
+    var bottleCount = Number(dp.bottleCount)||0;
+    var costPerBottle = bottleCount > 0 ? (Number(dp.cost)||0) / bottleCount : 0;
+    var profitPerBottle = (Number(dp.salePrice)||0) - costPerBottle;
+    var totalProfit = profitPerBottle * bottleCount;
+    var nameLower = (dp.perfumeName||'').trim().toLowerCase();
+    var bottlesSold = 0;
+    Store.decantSales.forEach(function(s){
+      (s.items||[]).forEach(function(it){
+        if ((it.perfumeName||'').trim().toLowerCase() === nameLower) bottlesSold += Number(it.quantity)||0;
+      });
+    });
+    return { costPerBottle:costPerBottle, profitPerBottle:profitPerBottle, totalProfit:totalProfit, bottlesSold:bottlesSold, bottlesLeft: bottleCount - bottlesSold };
+  }
+  function renderDecantProducts(){
+    var grid = document.getElementById('decant-products-grid');
+    var empty = document.getElementById('decant-products-empty');
+    var q = state.decantProductSearch.trim().toLowerCase();
+    var list = Store.decantProducts.filter(function(dp){
+      if (!q) return true;
+      return (dp.perfumeName||'').toLowerCase().indexOf(q)!==-1;
+    });
+    grid.innerHTML = '';
+    grid.className = 'debtors-grid';
+    if (Store.decantProducts.length === 0){ empty.style.display = ''; return; }
+    empty.style.display = 'none';
+
+    list.forEach(function(dp){
+      var stats = decantProductStats(dp);
+      var card = document.createElement('div'); card.className = 'debtor-card';
+
+      var head = document.createElement('div'); head.className = 'debtor-head';
+      var nameWrap = document.createElement('div');
+      var nameEl = document.createElement('div'); nameEl.className = 'debtor-name'; nameEl.textContent = dp.perfumeName || '(sin nombre)';
+      nameWrap.appendChild(nameEl);
+      var subEl = document.createElement('div'); subEl.className = 'debtor-sub';
+      var bits = ['Costo ' + money(dp.cost), num(dp.bottleCount) + ' botellas' + (dp.mlPerBottle ? ' de ' + num(dp.mlPerBottle) + ' ml' : '')];
+      bits.push('Venta ' + money(dp.salePrice) + ' c/u');
+      subEl.textContent = bits.join(' · ');
+      nameWrap.appendChild(subEl);
+      head.appendChild(nameWrap);
+
+      var actions = document.createElement('div'); actions.className = 'debtor-actions';
+      var btnEdit = document.createElement('button'); btnEdit.className = 'btn btn-sm btn-ghost'; btnEdit.setAttribute('aria-label','Editar');
+      btnEdit.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+      btnEdit.addEventListener('click', function(){ openDecantProductDialog(dp.id); });
+      actions.appendChild(btnEdit);
+      var deleteHolder = document.createElement('div');
+      renderDeleteDecantProductControl(deleteHolder, dp);
+      actions.appendChild(deleteHolder);
+      head.appendChild(actions);
+      card.appendChild(head);
+
+      if (dp.notes){
+        var notesEl = document.createElement('div'); notesEl.className = 'debtor-sub'; notesEl.style.padding = '0 14px'; notesEl.textContent = dp.notes;
+        card.appendChild(notesEl);
+      }
+
+      var profitRow = document.createElement('div'); profitRow.className = 'debtor-progress';
+      var costSpan = document.createElement('span'); costSpan.textContent = 'Costo por botella: ' + money(stats.costPerBottle) + ' · Ganancia por botella: ' + money(stats.profitPerBottle);
+      var totalSpan = document.createElement('span'); totalSpan.className = 'balance ' + (stats.totalProfit >= 0 ? 'settled' : 'pending');
+      totalSpan.textContent = 'Ganancia total: ' + money(stats.totalProfit);
+      profitRow.appendChild(costSpan); profitRow.appendChild(totalSpan);
+      card.appendChild(profitRow);
+
+      var soldRow = document.createElement('div'); soldRow.className = 'debtor-sub'; soldRow.style.padding = '0 14px 12px';
+      soldRow.textContent = 'Vendidas: ' + num(stats.bottlesSold) + ' de ' + num(dp.bottleCount) + ' · Quedan: ' + num(stats.bottlesLeft);
+      card.appendChild(soldRow);
+
+      grid.appendChild(card);
+    });
+  }
+  function renderDeleteDecantProductControl(holder, dp){
+    holder.innerHTML = '';
+    var btn = document.createElement('button'); btn.className = 'btn btn-sm btn-danger-ghost'; btn.setAttribute('aria-label','Eliminar');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/></svg>';
+    btn.addEventListener('click', function(){
+      holder.innerHTML = '';
+      var wrap = document.createElement('div'); wrap.className = 'inline-confirm';
+      var label = document.createElement('span'); label.textContent = '¿Eliminar?'; label.style.color='var(--text-muted)';
+      var yes = document.createElement('button'); yes.className='btn btn-sm btn-danger-ghost'; yes.textContent='Sí';
+      var no = document.createElement('button'); no.className='btn btn-sm btn-ghost'; no.textContent='No';
+      yes.addEventListener('click', async function(){ await Store.deleteDecantProduct(dp.id); toast('Perfume eliminado'); });
+      no.addEventListener('click', function(){ renderDeleteDecantProductControl(holder, dp); });
+      wrap.appendChild(label); wrap.appendChild(yes); wrap.appendChild(no);
+      holder.appendChild(wrap);
+      setTimeout(function(){ if (holder.contains(wrap)) renderDeleteDecantProductControl(holder, dp); }, 5000);
+    });
+    holder.appendChild(btn);
+  }
+  document.getElementById('decant-product-search').addEventListener('input', function(e){ state.decantProductSearch = e.target.value; renderDecantProducts(); });
+
+  /* ============ decant product dialog ============ */
+  var editingDecantProductId = null;
+  function updateDecantProductPreview(){
+    var cost = Number(document.getElementById('f-dp-cost').value)||0;
+    var bottles = Math.max(1, parseInt(document.getElementById('f-dp-bottles').value,10)||1);
+    var salePrice = Number(document.getElementById('f-dp-saleprice').value)||0;
+    var costPerBottle = cost / bottles;
+    var profitPerBottle = salePrice - costPerBottle;
+    var totalProfit = profitPerBottle * bottles;
+    document.getElementById('decant-product-preview').textContent =
+      'Costo por botella: ' + money(costPerBottle) + ' · Ganancia por botella: ' + money(profitPerBottle) + ' · Ganancia total: ' + money(totalProfit);
+  }
+  function openDecantProductDialog(id){
+    editingDecantProductId = id || null;
+    var form = document.getElementById('decant-product-form'); form.reset();
+    document.getElementById('decant-product-form-error').classList.remove('show');
+    if (id){
+      var dp = Store.decantProducts.find(function(x){ return x.id===id; });
+      if (!dp) return;
+      document.getElementById('decant-product-dialog-title').textContent = 'Editar perfume';
+      document.getElementById('decant-product-form-submit').textContent = 'Guardar cambios';
+      document.getElementById('f-dp-perfume').value = dp.perfumeName || '';
+      document.getElementById('f-dp-cost').value = dp.cost != null ? dp.cost : '';
+      document.getElementById('f-dp-bottles').value = dp.bottleCount || 1;
+      document.getElementById('f-dp-ml').value = dp.mlPerBottle != null ? dp.mlPerBottle : '';
+      document.getElementById('f-dp-saleprice').value = dp.salePrice != null ? dp.salePrice : '';
+      document.getElementById('f-dp-notes').value = dp.notes || '';
+    } else {
+      document.getElementById('decant-product-dialog-title').textContent = 'Nuevo perfume para decant';
+      document.getElementById('decant-product-form-submit').textContent = 'Guardar perfume';
+      document.getElementById('f-dp-bottles').value = 1;
+    }
+    updateDecantProductPreview();
+    openDialog('decant-product-dialog');
+    setTimeout(function(){ document.getElementById('f-dp-perfume').focus(); }, 50);
+  }
+  document.getElementById('btn-new-decant-product').addEventListener('click', function(){ openDecantProductDialog(null); });
+  document.getElementById('btn-empty-new-decant-product').addEventListener('click', function(){ openDecantProductDialog(null); });
+  document.getElementById('f-dp-cost').addEventListener('input', updateDecantProductPreview);
+  document.getElementById('f-dp-bottles').addEventListener('input', updateDecantProductPreview);
+  document.getElementById('f-dp-saleprice').addEventListener('input', updateDecantProductPreview);
+
+  document.getElementById('decant-product-form').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var perfumeName = document.getElementById('f-dp-perfume').value.trim();
+    var cost = Number(document.getElementById('f-dp-cost').value);
+    var bottleCount = Math.max(1, parseInt(document.getElementById('f-dp-bottles').value,10)||1);
+    var mlVal = document.getElementById('f-dp-ml').value;
+    var mlPerBottle = mlVal === '' ? null : Number(mlVal);
+    var salePrice = Number(document.getElementById('f-dp-saleprice').value);
+    var notes = document.getElementById('f-dp-notes').value.trim();
+    var err = document.getElementById('decant-product-form-error');
+    if (!perfumeName || isNaN(cost) || cost < 0 || isNaN(salePrice) || salePrice < 0){
+      err.textContent = 'Revisa el perfume, el costo y el precio de venta.'; err.classList.add('show'); return;
+    }
+    err.classList.remove('show');
+    var btn = document.getElementById('decant-product-form-submit'); btn.disabled = true;
+    try{
+      var data = {perfumeName:perfumeName, cost:cost, bottleCount:bottleCount, mlPerBottle:mlPerBottle, salePrice:salePrice, notes:notes};
+      if (editingDecantProductId){
+        await Store.updateDecantProduct(editingDecantProductId, data);
+        toast('Perfume actualizado');
+      } else {
+        await Store.addDecantProduct(data);
+        toast('Perfume agregado');
+      }
+      closeDialog('decant-product-dialog');
+    } catch(e){
+      err.textContent = 'No se pudo guardar. Intenta de nuevo.'; err.classList.add('show');
+    } finally { btn.disabled = false; }
+  });
+
+  /* ============ render: decant sales ============ */
+  function decantSaleStats(sale){
     var paidAmount = 0, totalAmount = 0;
-    (decant.installments||[]).forEach(function(inst){
+    (sale.installments||[]).forEach(function(inst){
       totalAmount += Number(inst.amount)||0;
       if (inst.paid) paidAmount += Number(inst.amount)||0;
     });
     return { paid: paidAmount, total: totalAmount, balance: totalAmount - paidAmount };
   }
-  function buildDecantInstallmentsWrap(d){
+  function buildDecantSaleInstallmentsWrap(s){
     var instWrap = document.createElement('div'); instWrap.className = 'debtor-installments';
-    (d.installments||[]).forEach(function(inst, i){
+    (s.installments||[]).forEach(function(inst, i){
       var label = document.createElement('label'); label.className = 'installment-chip' + (inst.paid ? ' paid' : '');
       var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!inst.paid;
       cb.addEventListener('change', async function(){
         cb.disabled = true;
-        try{ await Store.toggleDecantInstallment(d, i, cb.checked); }
+        try{ await Store.toggleDecantSaleInstallment(s, i, cb.checked); }
         finally { cb.disabled = false; }
       });
       var txt = document.createElement('span'); txt.textContent = 'Cuota ' + (i+1) + (inst.paid ? ' · pagada' : '');
@@ -3361,14 +3639,14 @@
       dateInput.addEventListener('click', function(ev){ ev.stopPropagation(); });
       dateInput.addEventListener('change', async function(){
         dateInput.disabled = true;
-        try{ await Store.updateDecantInstallmentDate(d, i, dateInput.value); }
+        try{ await Store.updateDecantSaleInstallmentDate(s, i, dateInput.value); }
         finally { dateInput.disabled = false; }
       });
       var amtInput = document.createElement('input'); amtInput.type = 'number'; amtInput.min = '0'; amtInput.step = '1'; amtInput.className = 'inst-amount-input'; amtInput.title = 'Monto de la cuota'; amtInput.value = Math.round(Number(inst.amount)||0);
       amtInput.addEventListener('click', function(ev){ ev.stopPropagation(); });
       amtInput.addEventListener('change', async function(){
         amtInput.disabled = true;
-        try{ await Store.updateDecantInstallmentAmount(d, i, amtInput.value); }
+        try{ await Store.updateDecantSaleInstallmentAmount(s, i, amtInput.value); }
         finally { amtInput.disabled = false; }
       });
       label.appendChild(cb); label.appendChild(txt); label.appendChild(dateInput); label.appendChild(amtInput);
@@ -3376,57 +3654,54 @@
     });
     return instWrap;
   }
-  function renderDecants(){
-    var grid = document.getElementById('decants-grid');
-    var empty = document.getElementById('decants-empty');
-    var q = state.decantSearch.trim().toLowerCase();
-    var list = Store.decants.filter(function(d){
+  function renderDecantSales(){
+    var grid = document.getElementById('decant-sales-grid');
+    var empty = document.getElementById('decant-sales-empty');
+    var q = state.decantSaleSearch.trim().toLowerCase();
+    var list = Store.decantSales.filter(function(s){
       if (!q) return true;
-      if ((d.perfumeName||'').toLowerCase().indexOf(q)!==-1) return true;
-      return (d.buyerName||'').toLowerCase().indexOf(q)!==-1;
+      if ((s.buyerName||'').toLowerCase().indexOf(q)!==-1) return true;
+      return (s.items||[]).some(function(it){ return (it.perfumeName||'').toLowerCase().indexOf(q)!==-1; });
     });
     grid.innerHTML = '';
-    document.getElementById('decant-view-cards').classList.toggle('active', state.decantView !== 'list');
-    document.getElementById('decant-view-list').classList.toggle('active', state.decantView === 'list');
-    grid.className = state.decantView === 'list' ? '' : 'debtors-grid';
-    if (Store.decants.length === 0){ empty.style.display = ''; return; }
+    document.getElementById('decant-sale-view-cards').classList.toggle('active', state.decantSaleView !== 'list');
+    document.getElementById('decant-sale-view-list').classList.toggle('active', state.decantSaleView === 'list');
+    grid.className = state.decantSaleView === 'list' ? '' : 'debtors-grid';
+    if (Store.decantSales.length === 0){ empty.style.display = ''; return; }
     empty.style.display = 'none';
-    if (list.length && state.decantView === 'list'){ renderDecantList(grid, list); return; }
+    if (list.length && state.decantSaleView === 'list'){ renderDecantSaleList(grid, list); return; }
 
-    list.forEach(function(d){
-      var stats = decantInstallmentStats(d);
+    list.forEach(function(s){
+      var stats = decantSaleStats(s);
       var card = document.createElement('div'); card.className = 'debtor-card';
 
       var head = document.createElement('div'); head.className = 'debtor-head';
       var nameWrap = document.createElement('div');
-      var nameEl = document.createElement('div'); nameEl.className = 'debtor-name'; nameEl.textContent = d.perfumeName || '(sin nombre)';
+      var nameEl = document.createElement('div'); nameEl.className = 'debtor-name'; nameEl.textContent = s.buyerName || '(sin nombre)';
       nameWrap.appendChild(nameEl);
       var subEl = document.createElement('div'); subEl.className = 'debtor-sub';
-      var detailBits = [];
-      if (d.buyerName) detailBits.push('Comprador: ' + d.buyerName);
-      detailBits.push('Costo ' + money(d.cost));
-      detailBits.push(num(d.bottleCount) + ' botellas a ' + money(d.salePrice));
-      subEl.textContent = detailBits.join(' · ') + ' · Total ' + money(d.totalPrice);
+      var itemsText = (s.items||[]).map(function(it){ return num(it.quantity) + 'x ' + it.perfumeName; }).join(', ');
+      subEl.textContent = (itemsText ? itemsText + ' · ' : '') + 'Total ' + money(s.totalPrice);
       nameWrap.appendChild(subEl);
       head.appendChild(nameWrap);
 
       var actions = document.createElement('div'); actions.className = 'debtor-actions';
       var btnEdit = document.createElement('button'); btnEdit.className = 'btn btn-sm btn-ghost'; btnEdit.setAttribute('aria-label','Editar');
       btnEdit.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-      btnEdit.addEventListener('click', function(){ openDecantDialog(d.id); });
+      btnEdit.addEventListener('click', function(){ openDecantSaleDialog(s.id); });
       actions.appendChild(btnEdit);
       var deleteHolder = document.createElement('div');
-      renderDeleteDecantControl(deleteHolder, d);
+      renderDeleteDecantSaleControl(deleteHolder, s);
       actions.appendChild(deleteHolder);
       head.appendChild(actions);
       card.appendChild(head);
 
-      if (d.notes){
-        var notesEl = document.createElement('div'); notesEl.className = 'debtor-sub'; notesEl.style.padding = '0 14px'; notesEl.textContent = d.notes;
+      if (s.notes){
+        var notesEl = document.createElement('div'); notesEl.className = 'debtor-sub'; notesEl.style.padding = '0 14px'; notesEl.textContent = s.notes;
         card.appendChild(notesEl);
       }
 
-      card.appendChild(buildDecantInstallmentsWrap(d));
+      card.appendChild(buildDecantSaleInstallmentsWrap(s));
 
       var progress = document.createElement('div'); progress.className = 'debtor-progress';
       var paidSpan = document.createElement('span'); paidSpan.textContent = 'Pagado: ' + money(stats.paid) + ' de ' + money(stats.total);
@@ -3438,8 +3713,7 @@
       grid.appendChild(card);
     });
   }
-
-  function renderDeleteDecantControl(holder, decant){
+  function renderDeleteDecantSaleControl(holder, sale){
     holder.innerHTML = '';
     var btn = document.createElement('button'); btn.className = 'btn btn-sm btn-danger-ghost'; btn.setAttribute('aria-label','Eliminar');
     btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/></svg>';
@@ -3449,84 +3723,134 @@
       var label = document.createElement('span'); label.textContent = '¿Eliminar?'; label.style.color='var(--text-muted)';
       var yes = document.createElement('button'); yes.className='btn btn-sm btn-danger-ghost'; yes.textContent='Sí';
       var no = document.createElement('button'); no.className='btn btn-sm btn-ghost'; no.textContent='No';
-      yes.addEventListener('click', async function(){ await Store.deleteDecant(decant.id); toast('Decant eliminado'); });
-      no.addEventListener('click', function(){ renderDeleteDecantControl(holder, decant); });
+      yes.addEventListener('click', async function(){ await Store.deleteDecantSale(sale.id); toast('Venta eliminada'); });
+      no.addEventListener('click', function(){ renderDeleteDecantSaleControl(holder, sale); });
       wrap.appendChild(label); wrap.appendChild(yes); wrap.appendChild(no);
       holder.appendChild(wrap);
-      setTimeout(function(){ if (holder.contains(wrap)) renderDeleteDecantControl(holder, decant); }, 5000);
+      setTimeout(function(){ if (holder.contains(wrap)) renderDeleteDecantSaleControl(holder, sale); }, 5000);
     });
     holder.appendChild(btn);
   }
-
-  async function toggleDecantSettled(d, chk){
-    var stats = decantInstallmentStats(d);
+  async function toggleDecantSaleSettled(s, chk){
+    var stats = decantSaleStats(s);
     var markPaid = stats.balance > 0;
     chk.disabled = true;
     try{
-      var installments = (d.installments||[]).map(function(inst){
+      var installments = (s.installments||[]).map(function(inst){
         return Object.assign({}, inst, { paid: markPaid, paidAt: markPaid ? new Date().toISOString() : null });
       });
-      await Store.updateDecant(d.id, {installments: installments});
-      toast(markPaid ? 'Decant marcado como saldado' : 'Decant marcado como pendiente');
+      await Store.updateDecantSale(s.id, {installments: installments});
+      toast(markPaid ? 'Venta marcada como saldada' : 'Venta marcada como pendiente');
     } finally { chk.disabled = false; }
   }
-  function renderDecantList(grid, list){
+  function renderDecantSaleList(grid, list){
     var box = document.createElement('div'); box.className = 'plist';
-    list.forEach(function(d){
-      var stats = decantInstallmentStats(d);
-      var hasInst = (d.installments||[]).length > 0;
+    list.forEach(function(s){
+      var stats = decantSaleStats(s);
+      var hasInst = (s.installments||[]).length > 0;
       var row = document.createElement('div'); row.className = 'plist-row' + (stats.balance<=0 ? ' bought' : '') + (hasInst ? ' has-installments' : '');
       var chk = document.createElement('button'); chk.type = 'button'; chk.className = 'plist-check' + (stats.balance<=0 ? ' done' : '');
       chk.setAttribute('aria-label', stats.balance<=0 ? 'Marcar como pendiente' : 'Marcar como saldado');
       chk.textContent = stats.balance<=0 ? '✓' : '';
-      chk.addEventListener('click', function(){ toggleDecantSettled(d, chk); });
+      chk.addEventListener('click', function(){ toggleDecantSaleSettled(s, chk); });
       var info = document.createElement('div');
-      var nm = document.createElement('div'); nm.className = 'plist-name'; nm.textContent = d.perfumeName || '(sin nombre)';
-      var paidCount = (d.installments||[]).filter(function(i){ return i.paid; }).length;
+      var nm = document.createElement('div'); nm.className = 'plist-name'; nm.textContent = s.buyerName || '(sin nombre)';
+      var itemsText = (s.items||[]).map(function(it){ return num(it.quantity) + 'x ' + it.perfumeName; }).join(', ');
+      var paidCount = (s.installments||[]).filter(function(i){ return i.paid; }).length;
       var sub = document.createElement('div'); sub.className = 'plist-sub';
-      sub.textContent = (d.buyerName ? d.buyerName + ' · ' : '') + paidCount + '/' + (d.installments||[]).length + ' cuotas pagadas';
+      sub.textContent = (itemsText ? itemsText + ' · ' : '') + paidCount + '/' + (s.installments||[]).length + ' cuotas pagadas';
       info.appendChild(nm); info.appendChild(sub);
       var pr = document.createElement('div'); pr.className = 'plist-price';
       pr.textContent = stats.balance<=0 ? 'Saldado' : money(stats.balance) + ' pend.';
       var acts = document.createElement('div'); acts.className = 'plist-actions';
       var be = document.createElement('button'); be.className = 'btn btn-sm btn-ghost'; be.setAttribute('aria-label','Editar');
       be.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-      be.addEventListener('click', function(){ openDecantDialog(d.id); });
+      be.addEventListener('click', function(){ openDecantSaleDialog(s.id); });
       acts.appendChild(be);
-      var dh = document.createElement('div'); renderDeleteDecantControl(dh, d); acts.appendChild(dh);
+      var dh = document.createElement('div'); renderDeleteDecantSaleControl(dh, s); acts.appendChild(dh);
       row.appendChild(chk); row.appendChild(info); row.appendChild(pr); row.appendChild(acts);
       box.appendChild(row);
       if (hasInst){
         var instHolder = document.createElement('div'); instHolder.className = 'plist-installments';
-        instHolder.appendChild(buildDecantInstallmentsWrap(d));
+        instHolder.appendChild(buildDecantSaleInstallmentsWrap(s));
         box.appendChild(instHolder);
       }
     });
-    var totPending = list.reduce(function(a,d){ return a + Math.max(0, decantInstallmentStats(d).balance); }, 0);
+    var totPending = list.reduce(function(a,s){ return a + Math.max(0, decantSaleStats(s).balance); }, 0);
     var foot = document.createElement('div'); foot.className = 'plist-total';
     var l1 = document.createElement('span'); l1.textContent = 'Total pendiente en esta lista';
     var l2 = document.createElement('span'); l2.textContent = money(totPending);
     foot.appendChild(l1); foot.appendChild(l2); box.appendChild(foot);
     grid.appendChild(box);
   }
-  function setDecantView(v){
-    state.decantView = v;
-    try{ localStorage.setItem('decantView', v); }catch(e){}
-    renderDecants();
+  function setDecantSaleView(v){
+    state.decantSaleView = v;
+    try{ localStorage.setItem('decantSaleView', v); }catch(e){}
+    renderDecantSales();
   }
-  document.getElementById('decant-view-cards').addEventListener('click', function(){ setDecantView('cards'); });
-  document.getElementById('decant-view-list').addEventListener('click', function(){ setDecantView('list'); });
-  document.getElementById('decant-search').addEventListener('input', function(e){ state.decantSearch = e.target.value; renderDecants(); });
+  document.getElementById('decant-sale-view-cards').addEventListener('click', function(){ setDecantSaleView('cards'); });
+  document.getElementById('decant-sale-view-list').addEventListener('click', function(){ setDecantSaleView('list'); });
+  document.getElementById('decant-sale-search').addEventListener('input', function(e){ state.decantSaleSearch = e.target.value; renderDecantSales(); });
 
-  /* ============ decant dialog ============ */
-  var editingDecantId = null;
-  function updateDecantInstallmentsPreview(){
-    var total = Number(document.getElementById('f-decant-total').value)||0;
-    var n = Math.max(1, parseInt(document.getElementById('f-decant-installments').value,10)||1);
-    var hint = document.getElementById('decant-installments-preview');
-    if (editingDecantId){
-      var d = Store.decants.find(function(x){ return x.id === editingDecantId; });
-      var oldInst = (d && d.installments) || [];
+  /* ============ decant sale dialog ============ */
+  var editingDecantSaleId = null;
+  var decantProductPriceMap = {};
+  function refreshDecantProductOptions(){
+    var dl = document.getElementById('decant-product-options'); dl.innerHTML = '';
+    decantProductPriceMap = {};
+    Store.decantProducts.forEach(function(dp){
+      var o = document.createElement('option'); o.value = dp.perfumeName; dl.appendChild(o);
+      decantProductPriceMap[dp.perfumeName] = Number(dp.salePrice)||0;
+    });
+  }
+  function addDecantSaleItemRow(name, qty, price){
+    var container = document.getElementById('decant-sale-items');
+    var wrap = document.createElement('div'); wrap.className = 'dispatch-item';
+    var row = document.createElement('div'); row.className = 'dispatch-item-row';
+    var nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.placeholder = 'Perfume'; nameInput.setAttribute('list','decant-product-options'); nameInput.value = name||'';
+    var qtyInput = document.createElement('input'); qtyInput.type = 'number'; qtyInput.min = '1'; qtyInput.step = '1'; qtyInput.placeholder = 'Botellas'; qtyInput.title = 'Cantidad de botellas'; qtyInput.value = qty!=null?qty:1;
+    var priceInput = document.createElement('input'); priceInput.type = 'number'; priceInput.min = '0'; priceInput.step = '1'; priceInput.placeholder = 'Precio'; priceInput.title = 'Precio por botella'; priceInput.value = price!=null?price:'';
+    var removeBtn = document.createElement('button'); removeBtn.type='button'; removeBtn.className = 'dispatch-item-remove'; removeBtn.textContent = '×'; removeBtn.setAttribute('aria-label','Quitar');
+    nameInput.addEventListener('input', function(){
+      var p = decantProductPriceMap[nameInput.value];
+      if (p !== undefined) priceInput.value = p;
+      recomputeDecantSaleTotal();
+    });
+    qtyInput.addEventListener('input', recomputeDecantSaleTotal);
+    priceInput.addEventListener('input', recomputeDecantSaleTotal);
+    removeBtn.addEventListener('click', function(){
+      wrap.remove();
+      updateDecantSaleRemoveButtonsState();
+      recomputeDecantSaleTotal();
+    });
+    row.appendChild(nameInput); row.appendChild(qtyInput); row.appendChild(priceInput); row.appendChild(removeBtn);
+    wrap.appendChild(row);
+    container.appendChild(wrap);
+    updateDecantSaleRemoveButtonsState();
+  }
+  function updateDecantSaleRemoveButtonsState(){
+    var rows = document.querySelectorAll('#decant-sale-items .dispatch-item-row');
+    rows.forEach(function(row){ row.querySelector('.dispatch-item-remove').disabled = rows.length <= 1; });
+  }
+  function collectDecantSaleItems(){
+    var rows = document.querySelectorAll('#decant-sale-items .dispatch-item-row');
+    var items = [];
+    rows.forEach(function(row){
+      var inputs = row.querySelectorAll('input');
+      var name = inputs[0].value.trim();
+      var qty = Math.max(1, parseInt(inputs[1].value,10)||1);
+      var price = Number(inputs[2].value);
+      if (name && !isNaN(price) && price >= 0) items.push({perfumeName:name, quantity:qty, unitPrice:price});
+    });
+    return items;
+  }
+  function updateDecantSaleInstallmentsPreview(){
+    var total = Number(document.getElementById('f-ds-total').value)||0;
+    var n = Math.max(1, parseInt(document.getElementById('f-ds-installments').value,10)||1);
+    var hint = document.getElementById('decant-sale-installments-preview');
+    if (editingDecantSaleId){
+      var s = Store.decantSales.find(function(x){ return x.id === editingDecantSaleId; });
+      var oldInst = (s && s.installments) || [];
       var paidCount = oldInst.filter(function(i){ return i.paid; }).length;
       var paidSum = oldInst.filter(function(i){ return i.paid; }).reduce(function(a,i){ return a + (Number(i.amount)||0); }, 0);
       if (paidCount){
@@ -3536,84 +3860,80 @@
       }
       return;
     }
-    var firstDue = document.getElementById('f-decant-first-due').value || null;
+    var firstDue = document.getElementById('f-ds-first-due').value || null;
     var installments = buildEvenInstallments(total, n, firstDue);
     hint.textContent = n===1
       ? ('Pago único de ' + money(total) + (firstDue ? ' (' + fmtDateOnlyEs(firstDue) + ')' : ''))
       : (n + ' cuotas de ' + installments.map(function(i){ return money(i.amount) + (i.dueDate ? ' (' + fmtDateOnlyEs(i.dueDate) + ')' : ''); }).join(' + '));
   }
-  function recomputeDecantTotal(){
-    if (editingDecantId){ updateDecantInstallmentsPreview(); return; }
-    var bottles = Number(document.getElementById('f-decant-bottles').value)||0;
-    var salePrice = Number(document.getElementById('f-decant-saleprice').value)||0;
-    document.getElementById('f-decant-total').value = (bottles * salePrice) || '';
-    updateDecantInstallmentsPreview();
+  function recomputeDecantSaleTotal(){
+    if (editingDecantSaleId){ updateDecantSaleInstallmentsPreview(); return; }
+    var items = collectDecantSaleItems();
+    var sum = items.reduce(function(a,it){ return a + (Number(it.unitPrice)||0) * (Number(it.quantity)||0); }, 0);
+    document.getElementById('f-ds-total').value = sum || '';
+    updateDecantSaleInstallmentsPreview();
   }
-  function openDecantDialog(id){
-    editingDecantId = id || null;
-    var form = document.getElementById('decant-form'); form.reset();
-    document.getElementById('decant-form-error').classList.remove('show');
-    var totalInput = document.getElementById('f-decant-total');
-    var instInput = document.getElementById('f-decant-installments');
-    var firstDueInput = document.getElementById('f-decant-first-due');
+  function openDecantSaleDialog(id){
+    editingDecantSaleId = id || null;
+    var form = document.getElementById('decant-sale-form'); form.reset();
+    document.getElementById('decant-sale-form-error').classList.remove('show');
+    refreshDecantProductOptions();
+    document.getElementById('decant-sale-items').innerHTML = '';
+    var totalInput = document.getElementById('f-ds-total');
+    var instInput = document.getElementById('f-ds-installments');
+    var firstDueInput = document.getElementById('f-ds-first-due');
     if (id){
-      var d = Store.decants.find(function(x){ return x.id===id; });
-      if (!d) return;
-      document.getElementById('decant-dialog-title').textContent = 'Editar decant';
-      document.getElementById('decant-form-submit').textContent = 'Guardar cambios';
-      document.getElementById('f-decant-perfume').value = d.perfumeName || '';
-      document.getElementById('f-decant-cost').value = d.cost != null ? d.cost : '';
-      document.getElementById('f-decant-bottles').value = d.bottleCount || 1;
-      document.getElementById('f-decant-saleprice').value = d.salePrice != null ? d.salePrice : '';
-      document.getElementById('f-decant-buyer').value = d.buyerName || '';
-      document.getElementById('f-decant-notes').value = d.notes || '';
-      totalInput.value = d.totalPrice != null ? d.totalPrice : '';
-      instInput.value = (d.installments||[]).length || 1;
-      firstDueInput.value = (d.installments && d.installments[0] && d.installments[0].dueDate) || '';
+      var s = Store.decantSales.find(function(x){ return x.id===id; });
+      if (!s) return;
+      document.getElementById('decant-sale-dialog-title').textContent = 'Editar venta de decant';
+      document.getElementById('decant-sale-form-submit').textContent = 'Guardar cambios';
+      document.getElementById('f-ds-buyer').value = s.buyerName || '';
+      if ((s.items||[]).length){ s.items.forEach(function(it){ addDecantSaleItemRow(it.perfumeName, it.quantity, it.unitPrice); }); }
+      else { addDecantSaleItemRow(); }
+      document.getElementById('f-ds-notes').value = s.notes || '';
+      totalInput.value = s.totalPrice != null ? s.totalPrice : '';
+      instInput.value = (s.installments||[]).length || 1;
+      firstDueInput.value = (s.installments && s.installments[0] && s.installments[0].dueDate) || '';
     } else {
-      document.getElementById('decant-dialog-title').textContent = 'Nuevo decant';
-      document.getElementById('decant-form-submit').textContent = 'Guardar decant';
+      document.getElementById('decant-sale-dialog-title').textContent = 'Nueva venta de decant';
+      document.getElementById('decant-sale-form-submit').textContent = 'Guardar venta';
       instInput.value = 1;
       firstDueInput.value = todayISO();
+      addDecantSaleItemRow();
     }
-    updateDecantInstallmentsPreview();
-    openDialog('decant-dialog');
-    setTimeout(function(){ document.getElementById('f-decant-perfume').focus(); }, 50);
+    updateDecantSaleInstallmentsPreview();
+    openDialog('decant-sale-dialog');
+    setTimeout(function(){ document.getElementById('f-ds-buyer').focus(); }, 50);
   }
-  document.getElementById('btn-new-decant').addEventListener('click', function(){ openDecantDialog(null); });
-  document.getElementById('btn-empty-new-decant').addEventListener('click', function(){ openDecantDialog(null); });
-  document.getElementById('f-decant-cost').addEventListener('input', recomputeDecantTotal);
-  document.getElementById('f-decant-bottles').addEventListener('input', recomputeDecantTotal);
-  document.getElementById('f-decant-saleprice').addEventListener('input', recomputeDecantTotal);
-  document.getElementById('f-decant-total').addEventListener('input', updateDecantInstallmentsPreview);
-  document.getElementById('f-decant-installments').addEventListener('input', updateDecantInstallmentsPreview);
-  document.getElementById('f-decant-first-due').addEventListener('input', updateDecantInstallmentsPreview);
+  document.getElementById('btn-new-decant-sale').addEventListener('click', function(){ openDecantSaleDialog(null); });
+  document.getElementById('btn-empty-new-decant-sale').addEventListener('click', function(){ openDecantSaleDialog(null); });
+  document.getElementById('btn-add-decant-sale-item').addEventListener('click', function(){ addDecantSaleItemRow(); });
+  document.getElementById('f-ds-total').addEventListener('input', updateDecantSaleInstallmentsPreview);
+  document.getElementById('f-ds-installments').addEventListener('input', updateDecantSaleInstallmentsPreview);
+  document.getElementById('f-ds-first-due').addEventListener('input', updateDecantSaleInstallmentsPreview);
 
-  document.getElementById('decant-form').addEventListener('submit', async function(e){
+  document.getElementById('decant-sale-form').addEventListener('submit', async function(e){
     e.preventDefault();
-    var perfumeName = document.getElementById('f-decant-perfume').value.trim();
-    var cost = Number(document.getElementById('f-decant-cost').value);
-    var bottleCount = Math.max(1, parseInt(document.getElementById('f-decant-bottles').value,10)||1);
-    var salePrice = Number(document.getElementById('f-decant-saleprice').value);
-    var buyerName = document.getElementById('f-decant-buyer').value.trim();
-    var notes = document.getElementById('f-decant-notes').value.trim();
-    var total = Number(document.getElementById('f-decant-total').value);
-    var n = Math.max(1, parseInt(document.getElementById('f-decant-installments').value,10)||1);
-    var err = document.getElementById('decant-form-error');
-    if (!perfumeName || isNaN(cost) || cost < 0 || isNaN(salePrice) || salePrice < 0 || isNaN(total) || total < 0){
-      err.textContent = 'Revisa el perfume, el costo, el precio de venta y el total.'; err.classList.add('show'); return;
+    var buyerName = document.getElementById('f-ds-buyer').value.trim();
+    var items = collectDecantSaleItems();
+    var notes = document.getElementById('f-ds-notes').value.trim();
+    var total = Number(document.getElementById('f-ds-total').value);
+    var n = Math.max(1, parseInt(document.getElementById('f-ds-installments').value,10)||1);
+    var err = document.getElementById('decant-sale-form-error');
+    if (!buyerName || !items.length || isNaN(total) || total < 0){
+      err.textContent = 'Revisa el comprador, al menos una botella y el total.'; err.classList.add('show'); return;
     }
     err.classList.remove('show');
-    var btn = document.getElementById('decant-form-submit'); btn.disabled = true;
+    var btn = document.getElementById('decant-sale-form-submit'); btn.disabled = true;
     try{
-      if (editingDecantId){
-        var existing = Store.decants.find(function(x){ return x.id === editingDecantId; });
-        var patch = {perfumeName:perfumeName, cost:cost, bottleCount:bottleCount, salePrice:salePrice, buyerName:buyerName, totalPrice:total, notes:notes};
+      if (editingDecantSaleId){
+        var existing = Store.decantSales.find(function(x){ return x.id === editingDecantSaleId; });
+        var patch = {buyerName:buyerName, items:items, totalPrice:total, notes:notes};
         if (existing){
           var oldInst = existing.installments || [];
           var originalTotal = Math.round(Number(existing.totalPrice)||0);
           var originalCount = oldInst.length;
-          var editFirstDue = document.getElementById('f-decant-first-due').value || null;
+          var editFirstDue = document.getElementById('f-ds-first-due').value || null;
           var originalFirstDue = (oldInst[0] && oldInst[0].dueDate) || null;
           if (Math.round(total) !== originalTotal || n !== originalCount){
             patch.installments = rebuildInstallmentsPreservingPaid(oldInst, total, n, editFirstDue);
@@ -3621,19 +3941,21 @@
             patch.installments = applyNewFirstDueToUnpaid(oldInst, editFirstDue);
           }
         }
-        await Store.updateDecant(editingDecantId, patch);
-        toast('Decant actualizado');
+        await Store.updateDecantSale(editingDecantSaleId, patch);
+        toast('Venta actualizada');
       } else {
-        var firstDue = document.getElementById('f-decant-first-due').value || null;
+        var firstDue = document.getElementById('f-ds-first-due').value || null;
         var installments = buildEvenInstallments(total, n, firstDue);
-        await Store.addDecant({perfumeName:perfumeName, cost:cost, bottleCount:bottleCount, salePrice:salePrice, buyerName:buyerName, totalPrice:total, notes:notes, installments:installments});
-        toast('Decant agregado');
+        await Store.addDecantSale({buyerName:buyerName, items:items, totalPrice:total, notes:notes, installments:installments});
+        toast('Venta agregada');
       }
-      closeDialog('decant-dialog');
+      closeDialog('decant-sale-dialog');
     } catch(e){
       err.textContent = 'No se pudo guardar. Intenta de nuevo.'; err.classList.add('show');
     } finally { btn.disabled = false; }
   });
+
+  setDecantSection(state.decantSection);
 
   /* ============ date label ============ */
   (function(){
