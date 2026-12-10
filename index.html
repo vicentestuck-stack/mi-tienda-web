@@ -1318,6 +1318,7 @@
         name:up(data.name), brand:up(data.brand)||null, sku:up(data.sku)||null, price:data.price, cost:data.cost, stock:data.stock||0, min_stock:data.minStock
       });
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function updateProduct(id, data){
       var patch = {};
@@ -1330,10 +1331,12 @@
       if (data.minStock!==undefined) patch.min_stock = data.minStock;
       var res = await sb.from('products').update(patch).eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function deleteProduct(id){
       var res = await sb.from('products').delete().eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function recordSale(product, qty, unitPriceOverride){
       var unitPrice = unitPriceOverride != null ? Number(unitPriceOverride) : (Number(product.price)||0);
@@ -1348,6 +1351,7 @@
       if (res1.error) throw res1.error;
       var res2 = await sb.from('products').update({stock:newStock}).eq('id', product.id);
       if (res2.error) throw res2.error;
+      await loadAll();
     }
     async function adjustStock(product, delta){
       var newStock = Math.max(0, (Number(product.stock)||0) + delta);
@@ -1366,6 +1370,7 @@
       var profit = (newUnitPrice - unitCost) * newQty;
       var res = await sb.from('sales').update({qty:newQty, unit_price:newUnitPrice, total:total, profit:profit}).eq('id', sale.id);
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function voidSale(sale){
       var product = products.find(function(x){ return x.id === sale.productId; });
@@ -1375,6 +1380,7 @@
       }
       var res = await sb.from('sales').delete().eq('id', sale.id);
       if (res.error) throw res.error;
+      await loadAll();
     }
 
     async function addDebt(data){
@@ -1383,6 +1389,7 @@
         items: data.items||[], total_price: data.totalPrice, installments: data.installments
       });
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function updateDebt(id, data){
       var patch = {};
@@ -1393,10 +1400,12 @@
       if (data.installments!==undefined) patch.installments = data.installments;
       var res = await sb.from('debts').update(patch).eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function deleteDebt(id){
       var res = await sb.from('debts').delete().eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function toggleInstallment(debt, index, paid){
       var installments = debt.installments.map(function(inst, i){
@@ -1440,6 +1449,7 @@
         customer_name: up(data.customerName), items: data.items, paid: !!data.paid
       });
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function updateDispatch(id, data){
       var patch = {};
@@ -1448,10 +1458,12 @@
       if (data.paid!==undefined) patch.paid = !!data.paid;
       var res = await sb.from('dispatches').update(patch).eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function addPurchase(data){
       var res = await sb.from('purchases').insert({ product_name: up(data.productName), price: data.price, customer_name: up(data.customerName)||null, bought: false });
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function updatePurchase(id, data){
       var patch = {};
@@ -1461,14 +1473,17 @@
       if (data.bought!==undefined) patch.bought = !!data.bought;
       var res = await sb.from('purchases').update(patch).eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function deletePurchase(id){
       var res = await sb.from('purchases').delete().eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function deleteDispatch(id){
       var res = await sb.from('dispatches').delete().eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
 
     async function addDecantProduct(data){
@@ -1477,6 +1492,7 @@
         sale_price: data.salePrice, notes: data.notes||null
       });
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function updateDecantProduct(id, data){
       var patch = {};
@@ -1488,10 +1504,12 @@
       if (data.notes!==undefined) patch.notes = data.notes||null;
       var res = await sb.from('decant_products').update(patch).eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function deleteDecantProduct(id){
       var res = await sb.from('decant_products').delete().eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
 
     async function addDecantSale(data){
@@ -1500,6 +1518,7 @@
         installments: data.installments||[], notes: data.notes||null
       });
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function updateDecantSale(id, data){
       var patch = {};
@@ -1510,10 +1529,12 @@
       if (data.notes!==undefined) patch.notes = data.notes||null;
       var res = await sb.from('decant_sales').update(patch).eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function deleteDecantSale(id){
       var res = await sb.from('decant_sales').delete().eq('id', id);
       if (res.error) throw res.error;
+      await loadAll();
     }
     async function toggleDecantSaleInstallment(sale, index, paid){
       var installments = sale.installments.map(function(inst, i){
