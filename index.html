@@ -155,6 +155,22 @@
   body.privacy-mode .tabs .tab:not([data-tab="listado"]){display:none;}
   body.privacy-mode #btn-new-product, body.privacy-mode #btn-import, body.privacy-mode #btn-export{display:none;}
   #btn-privacy.active{background:var(--warn); border-color:var(--warn); color:#fff;}
+
+  /* ---------- ficha de perfume ---------- */
+  #pricelist-tbody tr{cursor:pointer;}
+  #pricelist-tbody tr:hover{background:rgba(0,0,0,.035);}
+  #perfume-detail-dialog{max-width:560px;}
+  .perfume-detail-body{display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;}
+  .perfume-detail-image{width:200px; flex-shrink:0; min-height:200px; display:flex; align-items:center; justify-content:center; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); padding:12px; color:var(--text-muted);}
+  .perfume-detail-image img{max-width:100%; max-height:260px; object-fit:contain;}
+  .perfume-detail-info{flex:1; min-width:200px;}
+  .perfume-detail-brand{font-size:13px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; font-weight:600; margin-bottom:4px;}
+  .perfume-detail-price{font-family:var(--font-display); font-size:20px; font-weight:700; margin-bottom:18px;}
+  .perfume-detail-accords-label{font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); font-weight:600; margin-bottom:8px;}
+  .perfume-detail-accords{display:flex; flex-direction:column; gap:5px;}
+  .accord-bar{border-radius:6px; padding:6px 12px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.02em;}
+  .accord-item-row{display:grid; grid-template-columns:1fr 44px 32px; gap:8px; align-items:center; margin-bottom:6px;}
+  .accord-item-row input[type="color"]{width:44px; height:34px; padding:2px; border-radius:6px; border:1px solid var(--border); cursor:pointer; background:none;}
   .purchase-summary{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
   .purchase-summary .ps-box{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; font-size:12px; color:var(--text-muted); font-weight:600;}
   .purchase-summary .ps-box b{display:block; font-family:var(--font-display); font-size:18px; color:var(--text); margin-top:2px;}
@@ -755,6 +771,17 @@
           <input type="number" id="f-minstock" min="0" step="1" placeholder="5">
         </div>
       </div>
+      <div class="field">
+        <label for="f-image-url">Imagen del frasco (URL, opcional)</label>
+        <input type="url" id="f-image-url" placeholder="https://...">
+        <div class="field-hint">Pega el link de una foto del perfume. Se muestra en la ficha del Listado de precios.</div>
+      </div>
+      <div class="field">
+        <label>Acordes principales (opcional)</label>
+        <div id="product-accords"></div>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-add-accord">+ Agregar acorde</button>
+        <div class="field-hint">El primero que agregues aparece como la barra más ancha en la ficha.</div>
+      </div>
       <div class="field-error" id="product-form-error">Revisa los campos marcados.</div>
     </div>
     <div class="dialog-foot">
@@ -762,6 +789,29 @@
       <button type="submit" class="btn btn-primary" id="product-form-submit">Guardar producto</button>
     </div>
   </form>
+</dialog>
+
+<!-- Perfume detail (ficha) modal -->
+<dialog id="perfume-detail-dialog">
+  <div class="dialog-head">
+    <div><h2 id="pd-name">Perfume</h2></div>
+    <button type="button" class="dialog-close" data-close-dialog="perfume-detail-dialog" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="dialog-body perfume-detail-body">
+    <div class="perfume-detail-image">
+      <img id="pd-image" alt="" style="display:none;">
+      <svg id="pd-image-placeholder" viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3h18l-1.5 9.5a2 2 0 0 1-2 1.7H6.5a2 2 0 0 1-2-1.7L3 3z"/><path d="M7 8h10"/></svg>
+    </div>
+    <div class="perfume-detail-info">
+      <div class="perfume-detail-brand" id="pd-brand"></div>
+      <div class="perfume-detail-price" id="pd-price"></div>
+      <div class="perfume-detail-accords-label">Acordes principales</div>
+      <div class="perfume-detail-accords" id="pd-accords"></div>
+      <div class="field-hint" id="pd-accords-empty" style="display:none;">Todavía no agregaste acordes para este perfume. Edítalo en Productos para sumarlos.</div>
+    </div>
+  </div>
 </dialog>
 
 <!-- Adjust stock modal -->
@@ -1235,7 +1285,7 @@
     function onChange(fn){ listeners.push(fn); }
 
     function mapProduct(row){
-      return { id:row.id, name:row.name, brand:row.brand||'', sku:row.sku||'', price:Number(row.price)||0, cost: row.cost!=null?Number(row.cost):null, stock:Number(row.stock)||0, minStock: row.min_stock!=null?Number(row.min_stock):null, createdAt: row.created_at };
+      return { id:row.id, name:row.name, brand:row.brand||'', sku:row.sku||'', price:Number(row.price)||0, cost: row.cost!=null?Number(row.cost):null, stock:Number(row.stock)||0, minStock: row.min_stock!=null?Number(row.min_stock):null, imageUrl: row.image_url||'', accords: Array.isArray(row.accords)?row.accords:[], createdAt: row.created_at };
     }
     function mapSale(row){
       return { id:row.id, productId:row.product_id, productName:row.product_name||'', qty:row.qty, unitPrice:Number(row.unit_price)||0, unitCost: row.unit_cost!=null?Number(row.unit_cost):0, total:Number(row.total)||0, profit:Number(row.profit)||0, createdAt: row.created_at };
@@ -1325,7 +1375,8 @@
 
     async function addProduct(data){
       var res = await sb.from('products').insert({
-        name:up(data.name), brand:up(data.brand)||null, sku:up(data.sku)||null, price:data.price, cost:data.cost, stock:data.stock||0, min_stock:data.minStock
+        name:up(data.name), brand:up(data.brand)||null, sku:up(data.sku)||null, price:data.price, cost:data.cost, stock:data.stock||0, min_stock:data.minStock,
+        image_url: data.imageUrl||null, accords: data.accords||[]
       });
       if (res.error) throw res.error;
       await loadAll();
@@ -1339,6 +1390,8 @@
       if (data.cost!==undefined) patch.cost = data.cost;
       if (data.stock!==undefined) patch.stock = data.stock;
       if (data.minStock!==undefined) patch.min_stock = data.minStock;
+      if (data.imageUrl!==undefined) patch.image_url = data.imageUrl||null;
+      if (data.accords!==undefined) patch.accords = data.accords;
       var res = await sb.from('products').update(patch).eq('id', id);
       if (res.error) throw res.error;
       await loadAll();
@@ -1804,10 +1857,46 @@
       var tdTipo = document.createElement('td'); tdTipo.textContent = info.tipo || '—';
       var tdPrice = document.createElement('td'); tdPrice.textContent = money(p.price);
       tr.appendChild(tdBrand); tr.appendChild(tdName); tr.appendChild(tdMl); tr.appendChild(tdTipo); tr.appendChild(tdPrice);
+      tr.addEventListener('click', function(){ openPerfumeDetail(p.id); });
       tbody.appendChild(tr);
     });
   }
   document.getElementById('pricelist-search').addEventListener('input', function(e){ state.pricelistSearch = e.target.value; renderPriceList(); });
+  function accordTextColor(hex){
+    var h = (hex||'').replace('#','');
+    if (h.length===3) h = h.split('').map(function(c){ return c+c; }).join('');
+    var r = parseInt(h.substr(0,2),16), g = parseInt(h.substr(2,2),16), b = parseInt(h.substr(4,2),16);
+    if (isNaN(r)||isNaN(g)||isNaN(b)) return '#1a1a1a';
+    var lum = (0.299*r + 0.587*g + 0.114*b)/255;
+    return lum > 0.6 ? '#1a1a1a' : '#ffffff';
+  }
+  function openPerfumeDetail(id){
+    var p = Store.products.find(function(x){ return x.id===id; });
+    if (!p) return;
+    document.getElementById('pd-name').textContent = p.name || '(sin nombre)';
+    document.getElementById('pd-brand').textContent = p.brand || '';
+    document.getElementById('pd-price').textContent = money(p.price);
+    var img = document.getElementById('pd-image'), ph = document.getElementById('pd-image-placeholder');
+    if (p.imageUrl){ img.src = p.imageUrl; img.style.display = ''; ph.style.display = 'none'; }
+    else { img.removeAttribute('src'); img.style.display = 'none'; ph.style.display = ''; }
+    var accordsBox = document.getElementById('pd-accords'); accordsBox.innerHTML = '';
+    var empty = document.getElementById('pd-accords-empty');
+    var accords = p.accords || [];
+    if (!accords.length){ empty.style.display = ''; }
+    else {
+      empty.style.display = 'none';
+      accords.forEach(function(a, i){
+        var bar = document.createElement('div'); bar.className = 'accord-bar';
+        var width = Math.max(22, 100 - i*8);
+        bar.style.width = width + '%';
+        bar.style.background = a.color || DEFAULT_ACCORD_COLOR;
+        bar.style.color = accordTextColor(a.color);
+        bar.textContent = a.name;
+        accordsBox.appendChild(bar);
+      });
+    }
+    openDialog('perfume-detail-dialog');
+  }
   function shareProduct(p){
     var label = (p.brand ? p.brand + ' ' : '') + (p.name||'');
     var text = '✨ ' + label + '\nPrecio: ' + money(p.price) + '\n¿Te interesa? Escríbeme para coordinar 💬';
@@ -2940,10 +3029,34 @@
 
   /* ============ product dialog ============ */
   var editingProductId = null;
+  var DEFAULT_ACCORD_COLOR = '#c9c2b4';
+  function addAccordRow(name, color){
+    var container = document.getElementById('product-accords');
+    var wrap = document.createElement('div'); wrap.className = 'accord-item-row';
+    var nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.placeholder = 'Ej: cítrico'; nameInput.value = name||'';
+    var colorInput = document.createElement('input'); colorInput.type = 'color'; colorInput.value = color || DEFAULT_ACCORD_COLOR;
+    var removeBtn = document.createElement('button'); removeBtn.type = 'button'; removeBtn.className = 'dispatch-item-remove'; removeBtn.textContent = '×'; removeBtn.setAttribute('aria-label','Quitar');
+    removeBtn.addEventListener('click', function(){ wrap.remove(); });
+    wrap.appendChild(nameInput); wrap.appendChild(colorInput); wrap.appendChild(removeBtn);
+    container.appendChild(wrap);
+  }
+  function collectAccords(){
+    var rows = document.querySelectorAll('#product-accords .accord-item-row');
+    var accords = [];
+    rows.forEach(function(row){
+      var inputs = row.querySelectorAll('input');
+      var name = inputs[0].value.trim();
+      var color = inputs[1].value || DEFAULT_ACCORD_COLOR;
+      if (name) accords.push({name:name, color:color});
+    });
+    return accords;
+  }
+  document.getElementById('btn-add-accord').addEventListener('click', function(){ addAccordRow(); });
   function openProductDialog(id){
     editingProductId = id || null;
     var form = document.getElementById('product-form'); form.reset();
     document.getElementById('product-form-error').classList.remove('show');
+    document.getElementById('product-accords').innerHTML = '';
     if (id){
       var p = Store.products.find(function(x){ return x.id===id; });
       if (!p) return;
@@ -2957,6 +3070,8 @@
       document.getElementById('f-stock').value = p.stock != null ? p.stock : 0;
       document.getElementById('f-minstock').value = p.minStock != null ? p.minStock : '';
       document.getElementById('f-stock').disabled = true;
+      document.getElementById('f-image-url').value = p.imageUrl || '';
+      (p.accords||[]).forEach(function(a){ addAccordRow(a.name, a.color); });
     } else {
       document.getElementById('product-dialog-title').textContent = 'Nuevo producto';
       document.getElementById('product-form-submit').textContent = 'Guardar producto';
@@ -2978,6 +3093,8 @@
     var stock = Number(document.getElementById('f-stock').value);
     var minStock = document.getElementById('f-minstock').value === '' ? null : Number(document.getElementById('f-minstock').value);
     var sku = up(document.getElementById('f-sku').value);
+    var imageUrl = document.getElementById('f-image-url').value.trim();
+    var accords = collectAccords();
     var err = document.getElementById('product-form-error');
     if (!name || !(price >= 0) || isNaN(price) || (!editingProductId && (!(stock >= 0) || isNaN(stock)))){
       err.textContent = 'Revisa el nombre, precio y stock.'; err.classList.add('show'); return;
@@ -2986,10 +3103,10 @@
     var btn = document.getElementById('product-form-submit'); btn.disabled = true;
     try{
       if (editingProductId){
-        await Store.updateProduct(editingProductId, {name:name, brand:brand, sku:sku, price:price, cost:cost, minStock:minStock});
+        await Store.updateProduct(editingProductId, {name:name, brand:brand, sku:sku, price:price, cost:cost, minStock:minStock, imageUrl:imageUrl, accords:accords});
         toast('Producto actualizado');
       } else {
-        await Store.addProduct({name:name, brand:brand, sku:sku, price:price, cost:cost, stock:stock, minStock:minStock});
+        await Store.addProduct({name:name, brand:brand, sku:sku, price:price, cost:cost, stock:stock, minStock:minStock, imageUrl:imageUrl, accords:accords});
         toast('Producto agregado');
       }
       closeDialog('product-dialog');
