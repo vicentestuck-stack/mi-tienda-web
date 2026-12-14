@@ -149,6 +149,12 @@
   .tabs{display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:18px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;}
   .tabs::-webkit-scrollbar{display:none;}
   .tabs .tab{white-space:nowrap; flex-shrink:0;}
+
+  /* ---------- modo privado ---------- */
+  body.privacy-mode .stats{display:none;}
+  body.privacy-mode .tabs .tab:not([data-tab="listado"]){display:none;}
+  body.privacy-mode #btn-new-product, body.privacy-mode #btn-import, body.privacy-mode #btn-export{display:none;}
+  #btn-privacy.active{background:var(--warn); border-color:var(--warn); color:#fff;}
   .purchase-summary{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
   .purchase-summary .ps-box{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; font-size:12px; color:var(--text-muted); font-weight:600;}
   .purchase-summary .ps-box b{display:block; font-family:var(--font-display); font-size:18px; color:var(--text); margin-top:2px;}
@@ -396,6 +402,10 @@
       <button class="btn btn-primary" id="btn-new-product">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         Nuevo producto
+      </button>
+      <button class="btn btn-ghost btn-sm" id="btn-privacy" title="Modo privado: oculta cifras y pestañas, deja solo el listado de precios">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span id="btn-privacy-label">Modo privado</span>
       </button>
       <button class="btn btn-ghost btn-sm" id="btn-signout" title="Cerrar sesión">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
@@ -3460,6 +3470,17 @@
   }
   document.getElementById('btn-signout').addEventListener('click', async function(){ await Auth.signOut(); });
 
+  /* ============ modo privado ============ */
+  function setPrivacyMode(on){
+    state.privacyMode = on;
+    try{ localStorage.setItem('privacyMode', on ? '1' : ''); }catch(e){}
+    document.body.classList.toggle('privacy-mode', on);
+    document.getElementById('btn-privacy').classList.toggle('active', on);
+    document.getElementById('btn-privacy-label').textContent = on ? 'Salir de modo privado' : 'Modo privado';
+    if (on && state.activeTab !== 'listado'){ location.hash = 'listado'; }
+  }
+  document.getElementById('btn-privacy').addEventListener('click', function(){ setPrivacyMode(!state.privacyMode); });
+
   /* ============ render: decant (perfumes + ventas) ============ */
   function setDecantSection(v){
     state.decantSection = v;
@@ -3986,6 +4007,7 @@
   /* ============ boot ============ */
   applyTabFromHash();
   if (!location.hash) location.hash = 'productos';
+  setPrivacyMode((function(){ try{ return localStorage.getItem('privacyMode') === '1'; }catch(e){ return false; } })());
   Store.onChange(render);
 
   Auth.onChange(function(user){
