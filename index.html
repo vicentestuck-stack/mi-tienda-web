@@ -667,6 +667,28 @@
   </section>
 
   <section class="view" id="view-decant">
+    <section class="stats" id="decant-stats" aria-label="Resumen decant">
+      <div class="stat-card">
+        <div class="stat-label">Ingresos totales</div>
+        <div class="stat-value num" id="decant-stat-revenue">$0</div>
+        <div class="stat-sub" id="decant-stat-revenue-sub">0 ventas registradas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Ganancia total</div>
+        <div class="stat-value accent num" id="decant-stat-profit">$0</div>
+        <div class="stat-sub" id="decant-stat-margin-sub">margen —</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Valor en inventario</div>
+        <div class="stat-value num" id="decant-stat-inventory">$0</div>
+        <div class="stat-sub" id="decant-stat-inventory-sub">0 botellas por vender</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Botellas vendidas</div>
+        <div class="stat-value warn num" id="decant-stat-sold">0</div>
+        <div class="stat-sub" id="decant-stat-sold-sub">de 0 totales</div>
+      </div>
+    </section>
     <div class="toolbar">
       <div class="view-toggle" role="group" aria-label="Sección decant">
         <button type="button" id="decant-section-productos">Perfumes</button>
@@ -1706,6 +1728,38 @@
     document.getElementById('stat-inventory-sub').textContent = products.length + (products.length===1 ? ' producto' : ' productos');
     document.getElementById('stat-lowstock').textContent = num(lowStock.length);
     document.getElementById('stat-lowstock-sub').textContent = lowStock.length>0 ? 'revisa su reposición' : 'todo en buen nivel';
+
+    var decantProducts = Store.decantProducts, decantSales = Store.decantSales;
+    var decantCostMap = {};
+    decantProducts.forEach(function(dp){
+      var bc = Number(dp.bottleCount)||0;
+      decantCostMap[(dp.perfumeName||'').trim().toLowerCase()] = bc > 0 ? (Number(dp.cost)||0) / bc : 0;
+    });
+    var decantRevenue = decantSales.reduce(function(a,s){ return a + (Number(s.totalPrice)||0); }, 0);
+    var decantProfit = 0, decantBottlesSold = 0;
+    decantSales.forEach(function(s){
+      (s.items||[]).forEach(function(it){
+        var qty = Number(it.quantity)||0;
+        var unitPrice = Number(it.unitPrice)||0;
+        var cpb = decantCostMap[(it.perfumeName||'').trim().toLowerCase()] || 0;
+        decantProfit += (unitPrice - cpb) * qty;
+        decantBottlesSold += qty;
+      });
+    });
+    var decantMargin = decantRevenue > 0 ? (decantProfit/decantRevenue*100) : null;
+    var decantBottlesTotal = decantProducts.reduce(function(a,dp){ return a + (Number(dp.bottleCount)||0); }, 0);
+    var decantInventoryValue = decantProducts.reduce(function(a,dp){
+      var stats = decantProductStats(dp);
+      return a + Math.max(0, stats.bottlesLeft) * (Number(dp.salePrice)||0);
+    }, 0);
+    document.getElementById('decant-stat-revenue').textContent = money(decantRevenue);
+    document.getElementById('decant-stat-revenue-sub').textContent = decantSales.length + (decantSales.length===1 ? ' venta registrada' : ' ventas registradas');
+    document.getElementById('decant-stat-profit').textContent = money(decantProfit);
+    document.getElementById('decant-stat-margin-sub').textContent = decantMargin===null ? 'margen —' : ('margen ' + decantMargin.toFixed(1) + '%');
+    document.getElementById('decant-stat-inventory').textContent = money(decantInventoryValue);
+    document.getElementById('decant-stat-inventory-sub').textContent = num(Math.max(0, decantBottlesTotal - decantBottlesSold)) + ' botellas por vender';
+    document.getElementById('decant-stat-sold').textContent = num(decantBottlesSold);
+    document.getElementById('decant-stat-sold-sub').textContent = 'de ' + num(decantBottlesTotal) + ' totales';
 
     renderInformes(); renderPriceList(); renderProducts(); renderSales(); renderDebtors(); renderDispatches(); renderPurchases(); renderDecantProducts(); renderDecantSales(); renderSyncPill();
   }
