@@ -152,7 +152,7 @@
 
   /* ---------- modo privado ---------- */
   body.privacy-mode .stats{display:none;}
-  body.privacy-mode .tabs .tab:not([data-tab="listado"]):not([data-tab="deudores"]){display:none;}
+  body.privacy-mode .tabs .tab:not([data-tab="listado"]):not([data-tab="deudores"]):not([data-tab="decant"]){display:none;}
   body.privacy-mode #btn-new-product, body.privacy-mode #btn-import, body.privacy-mode #btn-export{display:none;}
   #btn-privacy.active{background:var(--warn); border-color:var(--warn); color:#fff;}
 
@@ -419,7 +419,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         Nuevo producto
       </button>
-      <button class="btn btn-ghost btn-sm" id="btn-privacy" title="Modo privado: oculta cifras y pestañas, deja solo Listado de precios y Deudores">
+      <button class="btn btn-ghost btn-sm" id="btn-privacy" title="Modo privado: oculta cifras y pestañas, deja solo Listado de precios, Deudores y Decant">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
         <span id="btn-privacy-label">Modo privado</span>
       </button>
@@ -3648,7 +3648,7 @@
     document.body.classList.toggle('privacy-mode', on);
     document.getElementById('btn-privacy').classList.toggle('active', on);
     document.getElementById('btn-privacy-label').textContent = on ? 'Salir de modo privado' : 'Modo privado';
-    if (on && state.activeTab !== 'listado' && state.activeTab !== 'deudores'){ location.hash = 'listado'; }
+    if (on && state.activeTab !== 'listado' && state.activeTab !== 'deudores' && state.activeTab !== 'decant'){ location.hash = 'listado'; }
   }
   document.getElementById('btn-privacy').addEventListener('click', function(){ setPrivacyMode(!state.privacyMode); });
 
