@@ -157,8 +157,8 @@
   #btn-privacy.active{background:var(--warn); border-color:var(--warn); color:#fff;}
 
   /* ---------- ficha de perfume ---------- */
-  #pricelist-tbody tr{cursor:pointer;}
-  #pricelist-tbody tr:hover{background:rgba(0,0,0,.035);}
+  #pricelist-tbody tr, #decant-products-tbody tr{cursor:pointer;}
+  #pricelist-tbody tr:hover, #decant-products-tbody tr:hover{background:rgba(0,0,0,.035);}
   #perfume-detail-dialog{max-width:560px;}
   .perfume-detail-body{display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;}
   .perfume-detail-image{width:200px; flex-shrink:0; min-height:200px; display:flex; align-items:center; justify-content:center; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); padding:12px; color:var(--text-muted);}
@@ -702,12 +702,22 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
           <input type="text" id="decant-product-search" placeholder="Buscar por perfume…">
         </div>
+        <div class="view-toggle" role="group" aria-label="Vista">
+          <button type="button" id="decant-product-view-cards" aria-label="Vista tarjetas" title="Tarjetas"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+          <button type="button" id="decant-product-view-list" aria-label="Vista lista" title="Lista"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></button>
+        </div>
         <button class="btn btn-primary btn-sm" id="btn-new-decant-product">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           Agregar perfume
         </button>
       </div>
       <div id="decant-products-grid" class="debtors-grid"></div>
+      <div class="panel" id="decant-products-table-wrap" style="display:none;">
+        <table>
+          <thead><tr><th>Perfume</th><th>ML</th><th>Precio</th><th>Stock en botellas</th></tr></thead>
+          <tbody id="decant-products-tbody"></tbody>
+        </table>
+      </div>
       <div class="empty-state" id="decant-products-empty" style="display:none;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2h6"/><path d="M10 2v5.5L5.5 15a3 3 0 0 0 2.6 4.5h7.8a3 3 0 0 0 2.6-4.5L14 7.5V2"/><path d="M8.5 14h7"/></svg>
         <h3>Todavía no tienes perfumes para decant</h3>
@@ -1675,7 +1685,7 @@
   })();
 
   /* ============ app state ============ */
-  var state = { pricelistSearch:'', productSearch:'', salesSearch:'', debtorSearch:'', debtorView:(function(){ try{ return localStorage.getItem('debtorView')||'cards'; }catch(e){ return 'cards'; } })(), dispatchSearch:'', dispatchView:(function(){ try{ return localStorage.getItem('dispatchView')||'cards'; }catch(e){ return 'cards'; } })(), purchaseSearch:'', purchaseFilter:'pending', purchaseView:(function(){ try{ return localStorage.getItem('purchaseView')||'cards'; }catch(e){ return 'cards'; } })(), decantSection:(function(){ try{ return localStorage.getItem('decantSection')||'productos'; }catch(e){ return 'productos'; } })(), decantProductSearch:'', decantSaleSearch:'', decantSaleView:(function(){ try{ return localStorage.getItem('decantSaleView')||'cards'; }catch(e){ return 'cards'; } })(), activeTab:'productos', brandFilter:'', productSort:'brand', informesPeriod:(function(){ try{ return localStorage.getItem('informesPeriod')||'day'; }catch(e){ return 'day'; } })() };
+  var state = { pricelistSearch:'', productSearch:'', salesSearch:'', debtorSearch:'', debtorView:(function(){ try{ return localStorage.getItem('debtorView')||'cards'; }catch(e){ return 'cards'; } })(), dispatchSearch:'', dispatchView:(function(){ try{ return localStorage.getItem('dispatchView')||'cards'; }catch(e){ return 'cards'; } })(), purchaseSearch:'', purchaseFilter:'pending', purchaseView:(function(){ try{ return localStorage.getItem('purchaseView')||'cards'; }catch(e){ return 'cards'; } })(), decantSection:(function(){ try{ return localStorage.getItem('decantSection')||'productos'; }catch(e){ return 'productos'; } })(), decantProductSearch:'', decantProductView:(function(){ try{ return localStorage.getItem('decantProductView')||'cards'; }catch(e){ return 'cards'; } })(), decantSaleSearch:'', decantSaleView:(function(){ try{ return localStorage.getItem('decantSaleView')||'cards'; }catch(e){ return 'cards'; } })(), activeTab:'productos', brandFilter:'', productSort:'brand', informesPeriod:(function(){ try{ return localStorage.getItem('informesPeriod')||'day'; }catch(e){ return 'day'; } })() };
 
   /* ============ dialog helpers ============ */
   function openDialog(id){ document.getElementById(id).showModal(); }
@@ -3680,16 +3690,35 @@
   }
   function renderDecantProducts(){
     var grid = document.getElementById('decant-products-grid');
+    var tableWrap = document.getElementById('decant-products-table-wrap');
     var empty = document.getElementById('decant-products-empty');
     var q = state.decantProductSearch.trim().toLowerCase();
     var list = Store.decantProducts.filter(function(dp){
       if (!q) return true;
       return (dp.perfumeName||'').toLowerCase().indexOf(q)!==-1;
+    }).slice().sort(function(a,b){
+      var na = (a.perfumeName||'').toLowerCase(), nb = (b.perfumeName||'').toLowerCase();
+      return na<nb ? -1 : (na>nb ? 1 : 0);
     });
     grid.innerHTML = '';
     grid.className = 'debtors-grid';
-    if (Store.decantProducts.length === 0){ empty.style.display = ''; return; }
+    document.getElementById('decant-product-view-cards').classList.toggle('active', state.decantProductView !== 'list');
+    document.getElementById('decant-product-view-list').classList.toggle('active', state.decantProductView === 'list');
+    if (Store.decantProducts.length === 0){
+      empty.style.display = '';
+      grid.style.display = 'none';
+      tableWrap.style.display = 'none';
+      return;
+    }
     empty.style.display = 'none';
+    if (state.decantProductView === 'list'){
+      grid.style.display = 'none';
+      tableWrap.style.display = '';
+      renderDecantProductsTable(list);
+      return;
+    }
+    tableWrap.style.display = 'none';
+    grid.style.display = '';
 
     list.forEach(function(dp){
       var stats = decantProductStats(dp);
@@ -3736,6 +3765,28 @@
       grid.appendChild(card);
     });
   }
+  function renderDecantProductsTable(list){
+    var tbody = document.getElementById('decant-products-tbody');
+    tbody.innerHTML = '';
+    list.forEach(function(dp){
+      var stats = decantProductStats(dp);
+      var tr = document.createElement('tr');
+      var tdName = document.createElement('td'); tdName.textContent = dp.perfumeName || '(sin nombre)';
+      var tdMl = document.createElement('td'); tdMl.textContent = dp.mlPerBottle ? (num(dp.mlPerBottle) + ' ml') : '—';
+      var tdPrice = document.createElement('td'); tdPrice.textContent = money(dp.salePrice);
+      var tdStock = document.createElement('td'); tdStock.textContent = num(stats.bottlesLeft) + ' botellas';
+      tr.appendChild(tdName); tr.appendChild(tdMl); tr.appendChild(tdPrice); tr.appendChild(tdStock);
+      tr.addEventListener('click', function(){ openDecantProductDialog(dp.id); });
+      tbody.appendChild(tr);
+    });
+  }
+  function setDecantProductView(v){
+    state.decantProductView = v;
+    try{ localStorage.setItem('decantProductView', v); }catch(e){}
+    renderDecantProducts();
+  }
+  document.getElementById('decant-product-view-cards').addEventListener('click', function(){ setDecantProductView('cards'); });
+  document.getElementById('decant-product-view-list').addEventListener('click', function(){ setDecantProductView('list'); });
   function renderDeleteDecantProductControl(holder, dp){
     holder.innerHTML = '';
     var btn = document.createElement('button'); btn.className = 'btn btn-sm btn-danger-ghost'; btn.setAttribute('aria-label','Eliminar');
