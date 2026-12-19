@@ -159,7 +159,7 @@
   /* ---------- ficha de perfume ---------- */
   #pricelist-tbody tr, #decant-products-tbody tr{cursor:pointer;}
   #pricelist-tbody tr:hover, #decant-products-tbody tr:hover{background:rgba(0,0,0,.035);}
-  #perfume-detail-dialog{max-width:560px;}
+  #perfume-detail-dialog{max-width:640px;}
   .perfume-detail-body{display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;}
   .perfume-detail-image{width:200px; flex-shrink:0; min-height:200px; display:flex; align-items:center; justify-content:center; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); padding:12px; color:var(--text-muted);}
   .perfume-detail-image img{max-width:100%; max-height:260px; object-fit:contain;}
@@ -167,11 +167,28 @@
   .perfume-detail-brand{font-size:13px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; font-weight:600; margin-bottom:4px;}
   .perfume-detail-price{font-family:var(--font-display); font-size:20px; font-weight:700; margin-bottom:10px;}
   .perfume-detail-inspired{display:inline-block; font-size:12px; font-weight:600; color:var(--warn); background:var(--warn-weak, rgba(166,114,10,.12)); border-radius:999px; padding:4px 10px; margin-bottom:16px;}
-  .perfume-detail-accords-label{font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); font-weight:600; margin-bottom:8px;}
+  .perfume-detail-accords-label{font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); font-weight:600; margin-bottom:8px; display:flex; align-items:center;}
   .perfume-detail-accords{display:flex; flex-direction:column; gap:5px;}
   .accord-bar{border-radius:6px; padding:6px 12px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.02em;}
   .accord-item-row{display:grid; grid-template-columns:1fr 44px 32px; gap:8px; align-items:center; margin-bottom:6px;}
   .accord-item-row input[type="color"]{width:44px; height:34px; padding:2px; border-radius:6px; border:1px solid var(--border); cursor:pointer; background:none;}
+  .perfume-detail-season, .perfume-detail-pyramid{flex-basis:100%; width:100%; margin-top:18px; padding-top:18px; border-top:1px solid var(--border);}
+  .season-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(80px, 1fr)); gap:14px;}
+  .season-item{text-align:center;}
+  .season-item-label{font-size:11px; color:var(--text-muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:.03em;}
+  .season-bar-track{height:6px; border-radius:3px; background:var(--surface-alt); overflow:hidden; margin-bottom:4px;}
+  .season-bar-fill{height:100%; border-radius:3px; background:var(--accent);}
+  .season-item-value{font-size:11px; font-weight:700; color:var(--text);}
+  .pyramid-grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:16px;}
+  .pyramid-col-label{font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); font-weight:700; margin-bottom:8px; text-align:center;}
+  .pyramid-notes{display:flex; flex-wrap:wrap; gap:6px; justify-content:center;}
+  .pyramid-note-chip{background:var(--surface-alt); border-radius:999px; padding:4px 10px; font-size:11px; color:var(--text);}
+  @media (max-width:480px){.pyramid-grid{grid-template-columns:1fr;} .pyramid-col{margin-bottom:12px;}}
+  .season-form-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:10px; margin-top:8px;}
+  .season-form-item label{display:block; font-size:12px; color:var(--text-muted); margin-bottom:3px;}
+  .pyramid-form-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:16px; margin-top:8px;}
+  .pyramid-form-col-label{font-size:12px; font-weight:600; margin-bottom:6px;}
+  .note-item-row{display:grid; grid-template-columns:1fr 32px; gap:8px; align-items:center; margin-bottom:6px;}
   .purchase-summary{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
   .purchase-summary .ps-box{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; font-size:12px; color:var(--text-muted); font-weight:600;}
   .purchase-summary .ps-box b{display:block; font-family:var(--font-display); font-size:18px; color:var(--text); margin-top:2px;}
@@ -820,6 +837,39 @@
         <button type="button" class="btn btn-sm btn-ghost" id="btn-add-accord">+ Agregar acorde</button>
         <div class="field-hint">El primero que agregues aparece como la barra más ancha en la ficha.</div>
       </div>
+      <div class="field">
+        <label>Cuándo usarlo (opcional)</label>
+        <div class="field-hint">De 0 a 100, qué tan bien le queda a cada estación o momento. Déjalo en 0 si no aplica.</div>
+        <div class="season-form-grid">
+          <div class="season-form-item"><label for="f-season-invierno">Invierno</label><input type="number" id="f-season-invierno" min="0" max="100" step="1" value="0"></div>
+          <div class="season-form-item"><label for="f-season-primavera">Primavera</label><input type="number" id="f-season-primavera" min="0" max="100" step="1" value="0"></div>
+          <div class="season-form-item"><label for="f-season-verano">Verano</label><input type="number" id="f-season-verano" min="0" max="100" step="1" value="0"></div>
+          <div class="season-form-item"><label for="f-season-otono">Otoño</label><input type="number" id="f-season-otono" min="0" max="100" step="1" value="0"></div>
+          <div class="season-form-item"><label for="f-season-dia">Día</label><input type="number" id="f-season-dia" min="0" max="100" step="1" value="0"></div>
+          <div class="season-form-item"><label for="f-season-noche">Noche</label><input type="number" id="f-season-noche" min="0" max="100" step="1" value="0"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Pirámide del perfume (opcional)</label>
+        <div class="field-hint">Las notas que componen el perfume, de salida a base.</div>
+        <div class="pyramid-form-grid">
+          <div class="pyramid-form-col">
+            <div class="pyramid-form-col-label">Notas de salida</div>
+            <div id="product-notes-top"></div>
+            <button type="button" class="btn btn-sm btn-ghost" data-add-note="top">+ Agregar nota</button>
+          </div>
+          <div class="pyramid-form-col">
+            <div class="pyramid-form-col-label">Corazón</div>
+            <div id="product-notes-heart"></div>
+            <button type="button" class="btn btn-sm btn-ghost" data-add-note="heart">+ Agregar nota</button>
+          </div>
+          <div class="pyramid-form-col">
+            <div class="pyramid-form-col-label">Base</div>
+            <div id="product-notes-base"></div>
+            <button type="button" class="btn btn-sm btn-ghost" data-add-note="base">+ Agregar nota</button>
+          </div>
+        </div>
+      </div>
       <div class="field-error" id="product-form-error">Revisa los campos marcados.</div>
     </div>
     <div class="dialog-foot">
@@ -849,6 +899,27 @@
       <div class="perfume-detail-accords-label">Acordes principales</div>
       <div class="perfume-detail-accords" id="pd-accords"></div>
       <div class="field-hint" id="pd-accords-empty" style="display:none;">Todavía no agregaste acordes para este perfume. Edítalo en Productos para sumarlos.</div>
+    </div>
+    <div class="perfume-detail-season" id="pd-season-section" style="display:none;">
+      <div class="perfume-detail-accords-label"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px;margin-right:4px;"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Cuándo usarlo</div>
+      <div class="season-grid" id="pd-season-grid"></div>
+    </div>
+    <div class="perfume-detail-pyramid" id="pd-pyramid-section" style="display:none;">
+      <div class="perfume-detail-accords-label">Pirámide del perfume</div>
+      <div class="pyramid-grid">
+        <div class="pyramid-col">
+          <div class="pyramid-col-label">Notas de salida</div>
+          <div class="pyramid-notes" id="pd-notes-top"></div>
+        </div>
+        <div class="pyramid-col">
+          <div class="pyramid-col-label">Corazón</div>
+          <div class="pyramid-notes" id="pd-notes-heart"></div>
+        </div>
+        <div class="pyramid-col">
+          <div class="pyramid-col-label">Base</div>
+          <div class="pyramid-notes" id="pd-notes-base"></div>
+        </div>
+      </div>
     </div>
   </div>
 </dialog>
@@ -1324,7 +1395,7 @@
     function onChange(fn){ listeners.push(fn); }
 
     function mapProduct(row){
-      return { id:row.id, name:row.name, brand:row.brand||'', sku:row.sku||'', price:Number(row.price)||0, cost: row.cost!=null?Number(row.cost):null, stock:Number(row.stock)||0, minStock: row.min_stock!=null?Number(row.min_stock):null, imageUrl: row.image_url||'', inspiredBy: row.inspired_by||'', accords: Array.isArray(row.accords)?row.accords:[], createdAt: row.created_at };
+      return { id:row.id, name:row.name, brand:row.brand||'', sku:row.sku||'', price:Number(row.price)||0, cost: row.cost!=null?Number(row.cost):null, stock:Number(row.stock)||0, minStock: row.min_stock!=null?Number(row.min_stock):null, imageUrl: row.image_url||'', inspiredBy: row.inspired_by||'', accords: Array.isArray(row.accords)?row.accords:[], seasonScores: (row.season_scores && typeof row.season_scores==='object') ? row.season_scores : {}, notesPyramid: (row.notes_pyramid && typeof row.notes_pyramid==='object') ? {top:row.notes_pyramid.top||[], heart:row.notes_pyramid.heart||[], base:row.notes_pyramid.base||[]} : {top:[],heart:[],base:[]}, createdAt: row.created_at };
     }
     function mapSale(row){
       return { id:row.id, productId:row.product_id, productName:row.product_name||'', qty:row.qty, unitPrice:Number(row.unit_price)||0, unitCost: row.unit_cost!=null?Number(row.unit_cost):0, total:Number(row.total)||0, profit:Number(row.profit)||0, createdAt: row.created_at };
@@ -1415,7 +1486,8 @@
     async function addProduct(data){
       var res = await sb.from('products').insert({
         name:up(data.name), brand:up(data.brand)||null, sku:up(data.sku)||null, price:data.price, cost:data.cost, stock:data.stock||0, min_stock:data.minStock,
-        image_url: data.imageUrl||null, inspired_by: up(data.inspiredBy)||null, accords: data.accords||[]
+        image_url: data.imageUrl||null, inspired_by: up(data.inspiredBy)||null, accords: data.accords||[],
+        season_scores: data.seasonScores||{}, notes_pyramid: data.notesPyramid||{top:[],heart:[],base:[]}
       });
       if (res.error) throw res.error;
       await loadAll();
@@ -1432,6 +1504,8 @@
       if (data.imageUrl!==undefined) patch.image_url = data.imageUrl||null;
       if (data.inspiredBy!==undefined) patch.inspired_by = up(data.inspiredBy)||null;
       if (data.accords!==undefined) patch.accords = data.accords;
+      if (data.seasonScores!==undefined) patch.season_scores = data.seasonScores;
+      if (data.notesPyramid!==undefined) patch.notes_pyramid = data.notesPyramid;
       var res = await sb.from('products').update(patch).eq('id', id);
       if (res.error) throw res.error;
       await loadAll();
@@ -1970,6 +2044,38 @@
         accordsBox.appendChild(bar);
       });
     }
+    var seasonSection = document.getElementById('pd-season-section');
+    var seasonGrid = document.getElementById('pd-season-grid'); seasonGrid.innerHTML = '';
+    var seasonLabels = [['invierno','Invierno'],['primavera','Primavera'],['verano','Verano'],['otono','Otoño'],['dia','Día'],['noche','Noche']];
+    var scores = p.seasonScores || {};
+    var hasSeasonData = seasonLabels.some(function(pair){ return (Number(scores[pair[0]])||0) > 0; });
+    if (hasSeasonData){
+      seasonSection.style.display = '';
+      seasonLabels.forEach(function(pair){
+        var val = Math.max(0, Math.min(100, Number(scores[pair[0]])||0));
+        var item = document.createElement('div'); item.className = 'season-item';
+        var label = document.createElement('div'); label.className = 'season-item-label'; label.textContent = pair[1];
+        var track = document.createElement('div'); track.className = 'season-bar-track';
+        var fill = document.createElement('div'); fill.className = 'season-bar-fill'; fill.style.width = val + '%';
+        track.appendChild(fill);
+        var valueEl = document.createElement('div'); valueEl.className = 'season-item-value'; valueEl.textContent = val;
+        item.appendChild(label); item.appendChild(track); item.appendChild(valueEl);
+        seasonGrid.appendChild(item);
+      });
+    } else { seasonSection.style.display = 'none'; }
+    var pyramidSection = document.getElementById('pd-pyramid-section');
+    var notes = p.notesPyramid || {top:[],heart:[],base:[]};
+    var hasNotes = (notes.top||[]).length || (notes.heart||[]).length || (notes.base||[]).length;
+    if (hasNotes){
+      pyramidSection.style.display = '';
+      [['pd-notes-top','top'],['pd-notes-heart','heart'],['pd-notes-base','base']].forEach(function(pair){
+        var box = document.getElementById(pair[0]); box.innerHTML = '';
+        (notes[pair[1]]||[]).forEach(function(n){
+          var chip = document.createElement('span'); chip.className = 'pyramid-note-chip'; chip.textContent = n;
+          box.appendChild(chip);
+        });
+      });
+    } else { pyramidSection.style.display = 'none'; }
     openDialog('perfume-detail-dialog');
   }
   function shareProduct(p){
@@ -3127,11 +3233,49 @@
     return accords;
   }
   document.getElementById('btn-add-accord').addEventListener('click', function(){ addAccordRow(); });
+  var SEASON_FIELDS = ['invierno','primavera','verano','otono','dia','noche'];
+  var NOTE_SECTIONS = ['top','heart','base'];
+  function addNoteRow(section, name){
+    var container = document.getElementById('product-notes-' + section);
+    var wrap = document.createElement('div'); wrap.className = 'note-item-row';
+    var nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.placeholder = 'Ej: bergamota'; nameInput.value = name||'';
+    var removeBtn = document.createElement('button'); removeBtn.type = 'button'; removeBtn.className = 'dispatch-item-remove'; removeBtn.textContent = '×'; removeBtn.setAttribute('aria-label','Quitar');
+    removeBtn.addEventListener('click', function(){ wrap.remove(); });
+    wrap.appendChild(nameInput); wrap.appendChild(removeBtn);
+    container.appendChild(wrap);
+  }
+  function collectNotes(section){
+    var rows = document.querySelectorAll('#product-notes-' + section + ' .note-item-row');
+    var notes = [];
+    rows.forEach(function(row){
+      var name = row.querySelector('input').value.trim();
+      if (name) notes.push(name);
+    });
+    return notes;
+  }
+  function collectNotesPyramid(){
+    var result = {};
+    NOTE_SECTIONS.forEach(function(s){ result[s] = collectNotes(s); });
+    return result;
+  }
+  function collectSeasonScores(){
+    var result = {};
+    SEASON_FIELDS.forEach(function(s){
+      var val = Math.max(0, Math.min(100, Number(document.getElementById('f-season-' + s).value) || 0));
+      result[s] = val;
+    });
+    return result;
+  }
+  NOTE_SECTIONS.forEach(function(s){
+    document.querySelector('[data-add-note="' + s + '"]').addEventListener('click', function(){ addNoteRow(s); });
+  });
   function openProductDialog(id){
     editingProductId = id || null;
     var form = document.getElementById('product-form'); form.reset();
     document.getElementById('product-form-error').classList.remove('show');
     document.getElementById('product-accords').innerHTML = '';
+    NOTE_SECTIONS.forEach(function(s){ document.getElementById('product-notes-' + s).innerHTML = ''; });
+    SEASON_FIELDS.forEach(function(s){ document.getElementById('f-season-' + s).value = 0; });
     if (id){
       var p = Store.products.find(function(x){ return x.id===id; });
       if (!p) return;
@@ -3148,6 +3292,10 @@
       document.getElementById('f-image-url').value = p.imageUrl || '';
       document.getElementById('f-inspired-by').value = p.inspiredBy || '';
       (p.accords||[]).forEach(function(a){ addAccordRow(a.name, a.color); });
+      var pScores = p.seasonScores || {};
+      SEASON_FIELDS.forEach(function(s){ document.getElementById('f-season-' + s).value = pScores[s] != null ? pScores[s] : 0; });
+      var pNotes = p.notesPyramid || {top:[],heart:[],base:[]};
+      NOTE_SECTIONS.forEach(function(s){ (pNotes[s]||[]).forEach(function(n){ addNoteRow(s, n); }); });
     } else {
       document.getElementById('product-dialog-title').textContent = 'Nuevo producto';
       document.getElementById('product-form-submit').textContent = 'Guardar producto';
@@ -3172,6 +3320,8 @@
     var imageUrl = document.getElementById('f-image-url').value.trim();
     var inspiredBy = document.getElementById('f-inspired-by').value.trim();
     var accords = collectAccords();
+    var seasonScores = collectSeasonScores();
+    var notesPyramid = collectNotesPyramid();
     var err = document.getElementById('product-form-error');
     if (!name || !(price >= 0) || isNaN(price) || (!editingProductId && (!(stock >= 0) || isNaN(stock)))){
       err.textContent = 'Revisa el nombre, precio y stock.'; err.classList.add('show'); return;
@@ -3180,10 +3330,10 @@
     var btn = document.getElementById('product-form-submit'); btn.disabled = true;
     try{
       if (editingProductId){
-        await Store.updateProduct(editingProductId, {name:name, brand:brand, sku:sku, price:price, cost:cost, minStock:minStock, imageUrl:imageUrl, inspiredBy:inspiredBy, accords:accords});
+        await Store.updateProduct(editingProductId, {name:name, brand:brand, sku:sku, price:price, cost:cost, minStock:minStock, imageUrl:imageUrl, inspiredBy:inspiredBy, accords:accords, seasonScores:seasonScores, notesPyramid:notesPyramid});
         toast('Producto actualizado');
       } else {
-        await Store.addProduct({name:name, brand:brand, sku:sku, price:price, cost:cost, stock:stock, minStock:minStock, imageUrl:imageUrl, inspiredBy:inspiredBy, accords:accords});
+        await Store.addProduct({name:name, brand:brand, sku:sku, price:price, cost:cost, stock:stock, minStock:minStock, imageUrl:imageUrl, inspiredBy:inspiredBy, accords:accords, seasonScores:seasonScores, notesPyramid:notesPyramid});
         toast('Producto agregado');
       }
       closeDialog('product-dialog');
